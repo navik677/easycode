@@ -6,7 +6,7 @@ never delete files without asking. Read `README.md` first: it describes every fe
 
 ## State
 
-- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 108/108 pass.
+- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 111/111 pass.
 - Working tree clean after the final commits.
 - opencode here is **v2.6.4** (the API docs and OpenAPI schema were taken from this binary).
 - No code edits pending. Pet and sidebar usage tasks are done and verified in tmux.
@@ -14,6 +14,25 @@ never delete files without asking. Read `README.md` first: it describes every fe
   `anim=off`, `gif=~/Pictures/rin.gif`, `snowman=off`, `pet=off`, `petRows=2`, `sounds` override,
   `walTransparent` override, etc. The temporary `petColor` command override was cleared again.
   Do not run `/rice-set reset`.
+
+## Completed: sidebar limits alert for free/Go limits
+
+- The TUI plugin context has **no `context.model`** and `context.location` is `{directory, project}`.
+  The selected model must come from `context.data.session.get(sessionID)?.model` (the session
+  snapshot), and the model catalog from `context.data.location.model.list(location)`; catalog `cost`
+  is an **array** (`[{input,output,cache}]`), not an object. `SideWidgets` now takes `sessionID`.
+- Reaching a free (or Go/budget) limit is visible as an `error` on the last assistant message:
+  `{type:"provider.free-limit", message, status:429, response:{body}, retryAfterMs}` (also
+  `provider.go-limit`, `provider.go-access`, `provider.budget-limit`, `provider.model-budget-limit`).
+  `experimental.usage.limits` stays `{data:null}` in this setup, so the error is the only signal.
+- `lib/usage.ts`: `isFreeOpencodeModel` now accepts the runtime catalog cost array; added
+  `limitAlert(error, now)` (kind + message + `resetsAt = now + retryAfterMs`) and `limitAlertLabel`.
+  Tested in `test/usage.test.ts`.
+- `sidewidgets.tsx`: `limitHit` memo reads the newest assistant message's `error`; when set, the
+  limits section shows a red `free limit reached · resets in 2h` line (fallback line suppressed).
+  Otherwise the free Go fallback is `free Go model · free-tier limit`.
+- Verified in tmux: forced-alert render (`free limit reached · resets in 2h`) and forced free-model
+  render (`free Go model · free-tier limit`), both reverted; real state renders without errors.
 
 ## Completed: accurate sidebar limits fallback for free Go models
 
@@ -25,12 +44,8 @@ never delete files without asking. Read `README.md` first: it describes every fe
   ids ending `-free` plus `grok-code` and `big-pickle`). Tested in `test/usage.test.ts`.
 - `dashdata.ts`: `UsageLimitsState` gained `pending`; set while the limits request is in flight and
   cleared on resolve/reject/unsupported, so loading doesn't flash the fallback.
-- `sidewidgets.tsx`: limits fallback now reads the current selection via `context.model.current()`
-  and the location catalog; with no Console workspace it shows `free Go model · no paid limits`
-  (cyan label + muted suffix) for free OpenCode models, else `no Console workspace linked`.
-  Errors still show `limits: …` and in-flight requests show `loading…`.
-- Verified in tmux with the real state (`no Console workspace linked`, current model is Strata) and
-  temporarily forcing the free branch to check the `free Go model · no paid limits` row (reverted).
+- `sidewidgets.tsx`: limits fallback shows the free Go / no-Console wording (see the section above for
+  the current copy). Errors still show `limits: …` and in-flight requests show `loading…`.
 - Live populated paid Go allowance still cannot be shown here: the stored `opencode-go` API key
   gets 403 `EntitlementError` (`Go subscription has ended`) and no Console account is linked.
 
@@ -110,5 +125,10 @@ never delete files without asking. Read `README.md` first: it describes every fe
   `data` is `UsageLimits.Info | null`; null means no linked Console workspace for that location.
 - `experimental.session.stats` takes `from` (Unix ms), `timezone`, `tools: "none"` and returns
   `{ data: SessionStats.Info }` with `cost`, `steps`, `prompts`, `tokens` (input/output/reasoning/cache).
+- Limits alerts come from message data, not an endpoint: the newest assistant message's `error`
+  carries `{type:"provider.free-limit"|"provider.go-limit"|"provider.budget-limit", retryAfterMs}`.
+  The TUI context has no `context.model`; read the selection via
+  `context.data.session.get(sessionID)?.model` and the catalog via
+  `context.data.location.model.list(location)` (its `cost` is an array).
 - Keep logic in `lib/` pure and tested; UI files only wire it to opencode.
 - Test session left in `/tmp/rice-dev.wuENbm` ("Ok acknowledgment"); do not commit temp files.

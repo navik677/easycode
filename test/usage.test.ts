@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { budgetFill, formatReset, isFreeOpencodeModel, parseUsageLimits, periodShare, periodUsage, sliderKnob, sliderSlots, topBudgets, usd, type UsageBudget } from "../lib/usage.ts"
+import { budgetFill, formatReset, isFreeOpencodeModel, limitAlert, limitAlertLabel, parseUsageLimits, periodShare, periodUsage, sliderKnob, sliderSlots, topBudgets, usd, type UsageBudget } from "../lib/usage.ts"
 
 const meter = (percent: number, resetsAt = 1000) => ({ percent, limited: false, resetsAt })
 
@@ -117,4 +117,41 @@ test("isFreeOpencodeModel detects zero-cost OpenCode models", () => {
   assert.equal(isFreeOpencodeModel({ providerID: "opencode", modelID: "gpt-5" }), false)
   assert.equal(isFreeOpencodeModel({ providerID: "opencode" }), false)
   assert.equal(isFreeOpencodeModel(undefined, catalog), false)
+})
+
+test("isFreeOpencodeModel reads runtime catalog cost arrays", () => {
+  const catalog = [
+    { providerID: "opencode", id: "deepseek-v4.1-flash-free", cost: [{ input: 0, output: 0 }] },
+    { providerID: "opencode", id: "gpt-5", cost: [{ input: 1.07, output: 8.5 }] },
+    { providerID: "opencode-go", id: "glm-5.4", cost: [{ input: 1.4, output: 4.4 }] },
+    { providerID: "opencode-go", id: "subq-savant-1.4-free", cost: [{ input: 0, output: 0 }] },
+  ]
+  assert.equal(isFreeOpencodeModel({ providerID: "opencode", id: "deepseek-v4.1-flash-free" }, catalog), true)
+  assert.equal(isFreeOpencodeModel({ providerID: "opencode", id: "gpt-5" }, catalog), false)
+  assert.equal(isFreeOpencodeModel({ providerID: "opencode-go", id: "glm-5.4" }, catalog), false)
+  assert.equal(isFreeOpencodeModel({ providerID: "opencode-go", id: "subq-savant-1.4-free" }, catalog), true)
+})
+
+test("limitAlert maps assistant errors and reads retryAfterMs", () => {
+  const now = 1_000_000
+  const free = limitAlert({ type: "provider.free-limit", message: "used today", status: 429, retryAfterMs: 4_258_000 }, now)
+  assert.equal(free?.kind, "free")
+  assert.equal(free?.message, "used today")
+  assert.equal(free?.resetsAt, now + 4_258_000)
+  assert.equal(limitAlert({ type: "provider.go-limit", message: "go" }, now)?.kind, "go")
+  assert.equal(limitAlert({ type: "provider.go-access" }, now)?.kind, "go")
+  assert.equal(limitAlert({ type: "provider.budget-limit" }, now)?.kind, "budget")
+  assert.equal(limitAlert({ type: "provider.model-budget-limit" }, now)?.kind, "budget")
+  assert.equal(limitAlert({ type: "provider.chatgpt-limit" }, now)?.kind, "other")
+  assert.equal(limitAlert({ type: "provider.free-limit" }, now)?.resetsAt, undefined)
+  assert.equal(limitAlert({ type: "network" }, now), undefined)
+  assert.equal(limitAlert(undefined, now), undefined)
+  assert.equal(limitAlert("nope", now), undefined)
+})
+
+test("limitAlertLabel names each kind", () => {
+  assert.equal(limitAlertLabel("free"), "free limit reached")
+  assert.equal(limitAlertLabel("go"), "Go limit reached")
+  assert.equal(limitAlertLabel("budget"), "budget limit reached")
+  assert.equal(limitAlertLabel("other"), "limit reached")
 })

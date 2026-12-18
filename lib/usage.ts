@@ -93,7 +93,7 @@ export function budgetFill(b: UsageBudget): number {
 /** Whether the selected model is a zero-cost OpenCode model (free model, no paid Go quota). */
 export function isFreeOpencodeModel(
   model: { providerID?: string; modelID?: string; id?: string } | undefined,
-  catalog?: ReadonlyArray<{ providerID?: string; id?: string; cost?: { input?: number; output?: number } }>,
+  catalog?: ReadonlyArray<{ providerID?: string; id?: string; cost?: unknown }>,
 ): boolean {
   if (!model) return false
   const provider = model.providerID ?? ""
@@ -101,10 +101,49 @@ export function isFreeOpencodeModel(
   const id = model.modelID ?? model.id ?? ""
   if (!id) return false
   const entry = catalog?.find((m) => m.providerID === provider && m.id === id)
-  const input = entry?.cost?.input
-  const output = entry?.cost?.output
+  const raw: unknown = entry?.cost
+  const cost = (Array.isArray(raw) ? raw[0] : raw) as { input?: number; output?: number } | undefined
+  const input = cost?.input
+  const output = cost?.output
   if (num(input) && num(output)) return input === 0 && output === 0
   return id.endsWith("-free") || id === "grok-code" || id === "big-pickle"
+}
+
+export type LimitAlert = { kind: "free" | "go" | "budget" | "other"; message: string; resetsAt?: number }
+const ALERT_KINDS: Record<string, LimitAlert["kind"]> = {
+  "provider.free-limit": "free",
+  "provider.go-limit": "go",
+  "provider.go-access": "go",
+  "provider.budget-limit": "budget",
+  "provider.model-budget-limit": "budget",
+}
+
+/** A reached-limit alert from an assistant message error, with the reset time from retryAfterMs. */
+export function limitAlert(error: unknown, now: number): LimitAlert | undefined {
+  if (!error || typeof error !== "object") return undefined
+  const e = error as Record<string, unknown>
+  const type = typeof e.type === "string" ? e.type : ""
+  const kind = ALERT_KINDS[type] ?? (type.includes("limit") ? "other" : undefined)
+  if (!kind) return undefined
+  const retry = num(e.retryAfterMs) ? e.retryAfterMs : undefined
+  return {
+    kind,
+    message: typeof e.message === "string" ? e.message : "",
+    ...(retry !== undefined ? { resetsAt: now + retry } : {}),
+  }
+}
+
+export function limitAlertLabel(kind: LimitAlert["kind"]): string {
+  switch (kind) {
+    case "free":
+      return "free limit reached"
+    case "go":
+      return "Go limit reached"
+    case "budget":
+      return "budget limit reached"
+    default:
+      return "limit reached"
+  }
 }
 
 /** Compact time left until a limit resets: now, 12m, 4h or 2d. */

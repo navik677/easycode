@@ -7,6 +7,8 @@ import {
   budgetFill,
   formatReset,
   isFreeOpencodeModel,
+  limitAlert,
+  limitAlertLabel,
   periodShare,
   sliderKnob,
   sliderSlots,
@@ -23,7 +25,7 @@ const ALERT = "#ff3b5c"
 const TRACK = "#50506c"
 
 /** Compact dashboard for the sidebar: GitHub, opencode activity, usage limits and API spend. */
-export function SideWidgets(props: { context: Plugin.Context; dash: DashData }) {
+export function SideWidgets(props: { context: Plugin.Context; dash: DashData; sessionID: string }) {
   const theme = props.context.theme
   const github = props.dash.github
   const oc = props.dash.opencode
@@ -133,20 +135,31 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData }) 
 
   const freeOpencode = createMemo(() => {
     const ctx = props.context as any
-    const current = ctx.model?.current?.()
+    const current = ctx.data.session.get(props.sessionID)?.model
     if (!current) return false
-    const location = ctx.data?.location?.default?.()
-    const catalog = location !== undefined ? ctx.data?.location?.model?.list?.(location) : undefined
+    const location = ctx.data.location.default()
+    const catalog = ctx.data.location.model.list(location)
     return isFreeOpencodeModel(current, catalog)
+  })
+  const limitHit = createMemo(() => {
+    const ctx = props.context as any
+    const messages = props.sessionID ? ctx.data.session.message.list(props.sessionID) : []
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i]
+      if (m?.type !== "assistant") continue
+      return limitAlert(m.error, now())
+    }
+    return undefined
   })
   const limitsFallback = () => {
     if (limits.pending || !limits.fetched) return <text fg={theme.text.muted}>loading…</text>
-    if (limits.error) return <text fg={theme.text.muted}>{`limits: ${limits.error}`}</text>
+    if (limits.error) return <text fg={theme.text.muted}>{"limits: " + limits.error}</text>
+    if (limitHit()) return null
     if (freeOpencode())
       return (
         <text wrapMode="none">
           <span style={{ fg: PALETTE[2] }}>free Go model</span>
-          <span style={{ fg: theme.text.muted }}>{" · no paid limits"}</span>
+          <span style={{ fg: theme.text.muted }}>{" · free-tier limit"}</span>
         </text>
       )
     return <text fg={theme.text.muted}>no Console workspace linked</text>
@@ -209,6 +222,16 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData }) 
       </text>
       <box height={1} />
       {title("limits", PALETTE[2])}
+      <Show when={limitHit()}>
+        {(alert) => (
+          <text wrapMode="none">
+            <span style={{ fg: ALERT }}>{limitAlertLabel(alert().kind)}</span>
+            <Show when={alert().resetsAt}>
+              {(at) => <span style={{ fg: theme.text.muted }}>{" · resets in " + formatReset(at(), now())}</span>}
+            </Show>
+          </text>
+        )}
+      </Show>
       <Show when={limits.info} fallback={limitsFallback()}>
         {(info) => (
           <>
