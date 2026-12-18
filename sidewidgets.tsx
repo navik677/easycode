@@ -1,21 +1,28 @@
 import type { Plugin } from "@opencode/plugin/tui"
-import { createMemo, createSignal, For, Index, Show } from "solid-js"
+import { createMemo, createSignal, For, Index, onCleanup, Show } from "solid-js"
 import { lerpHex, PALETTE } from "./lib/color.ts"
 import { heatmap, streak, timeAgo } from "./lib/github.ts"
 import { bar } from "./lib/metrics.ts"
 import { compact, sparkBar } from "./lib/stats.ts"
-import { useHardware, type DashData } from "./dashdata.ts"
+import { budgetFill, formatReset, topBudgets, usd, type UsageMeter } from "./lib/usage.ts"
+import type { DashData } from "./dashdata.ts"
 
 const HEAT_COLORS = ["#3a3a3a", lerpHex("#1a1a1a", PALETTE[3], 0.35), lerpHex("#1a1a1a", PALETTE[3], 0.6), lerpHex("#1a1a1a", PALETTE[3], 0.8), PALETTE[3]]
 const LABEL = 5
 
-/** Compact dashboard for the sidebar: GitHub, opencode activity, hardware. */
+/** Compact dashboard for the sidebar: GitHub, opencode activity, usage limits and API spend. */
 export function SideWidgets(props: { context: Plugin.Context; dash: DashData }) {
   const theme = props.context.theme
   const github = props.dash.github
   const oc = props.dash.opencode
-  const hw = useHardware()
+  const limits = props.dash.limits
   props.dash.refresh()
+  const [now, setNow] = createSignal(Date.now())
+  const timer = setInterval(() => {
+    setNow(Date.now())
+    props.dash.refresh()
+  }, 30_000)
+  onCleanup(() => clearInterval(timer))
 
   const [width, setWidth] = createSignal(36)
   const inner = () => Math.max(12, width())
@@ -27,7 +34,31 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData }) 
     </text>
   )
   const barWidth = () => Math.max(4, inner() - LABEL - 12)
-  const gib = (b: number) => (b / 2 ** 30).toFixed(1)
+  const meter = (label: string, m: UsageMeter) => (
+    <text wrapMode="none">
+      {muted(label.padEnd(LABEL))}
+      {value(bar(m.percent / 100, barWidth()), m.limited ? "#ff3b5c" : PALETTE[2])}
+      {value(` ${String(Math.round(m.percent)).padStart(3)}%`, m.limited ? "#ff3b5c" : undefined)}
+      {muted(` ${formatReset(m.resetsAt, now())}`)}
+    </text>
+  )
+  const apiLine = (label: "today" | "month", used: { cost: number; tokens: number; calls: number } | undefined) => (
+    <text wrapMode="none">
+      {muted(label)}
+      <Show when={used} fallback={muted(" …")}>
+        {(u) => (
+          <>
+            {value(` ${usd(u().cost)}`, PALETTE[4])}
+            {muted(" · ")}
+            {value(compact(u().tokens))}
+            {muted(" tok · ")}
+            {value(u().calls)}
+            {muted(" calls")}
+          </>
+        )}
+      </Show>
+    </text>
+  )
 
   const heat = createMemo(() => (github.calendar ? heatmap(github.calendar.days, inner() - 1) : []))
   const ghStreak = createMemo(() => (github.calendar ? streak(github.calendar.days, new Date().toISOString().slice(0, 10)) : 0))
@@ -85,41 +116,39 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData }) 
         {value(oc.tokens !== undefined ? compact(oc.tokens) : "…", PALETTE[2])}
       </text>
       <box height={1} />
-      {title("hardware", PALETTE[2])}
+      {title("limits", PALETTE[2])}
+      <Show when={limits.info} fallback={<text fg={theme.text.muted}>{limits.error ? `limits: ${limits.error}` : limits.fetched ? "not signed in to Console" : "loading…"}</text>}>
+        {(info) => (
+          <>
+            <Show when={info().go}>
+              {(go) => (
+                <>
+                  {meter("5h", go().rolling)}
+                  {meter("week", go().weekly)}
+                  {meter("month", go().monthly)}
+                </>
+              )}
+            </Show>
+            <For each={topBudgets(info().budgets, 2)}>
+              {(b) => (
+                <text wrapMode="none">
+                  {muted("budget".padEnd(LABEL))}
+                  {value(bar(budgetFill(b), barWidth()), budgetFill(b) >= 1 ? "#ff3b5c" : PALETTE[4])}
+                  {value(` ${usd(b.spent)}/${usd(b.limit)}`)}
+                </text>
+              )}
+            </For>
+            <Show when={!info().go && info().budgets.length === 0}>
+              <text fg={theme.text.muted}>no Go or Console budgets</text>
+            </Show>
+          </>
+        )}
+      </Show>
       <text wrapMode="none">
-        {muted("cpu".padEnd(LABEL))}
-        {value(sparkBar([100, ...hw().cpu.slice(-barWidth())]).slice(1).padEnd(barWidth(), " "), PALETTE[2])}
-        {value(` ${String(hw().cpu.at(-1) ?? 0).padStart(3)}%`)}
-        {hw().cpuTemp !== undefined ? muted(` ${Math.round(hw().cpuTemp!)}°`) : ""}
+        <b>{value("api", PALETTE[2])}</b>
       </text>
-      <Show when={hw().mem}>
-        {(m) => (
-          <text wrapMode="none">
-            {muted("ram".padEnd(LABEL))}
-            {value(bar(m().used / m().total, barWidth()), PALETTE[1])}
-            {value(` ${gib(m().used)}/${gib(m().total)}G`)}
-          </text>
-        )}
-      </Show>
-      <Show when={hw().gpu}>
-        {(g) => (
-          <text wrapMode="none">
-            {muted("gpu".padEnd(LABEL))}
-            {value(bar(g().cur / g().max, barWidth()), PALETTE[0])}
-            {value(` ${g().cur}MHz`)}
-          </text>
-        )}
-      </Show>
-      <Show when={hw().battery}>
-        {(b) => (
-          <text wrapMode="none">
-            {muted("bat".padEnd(LABEL))}
-            {value(bar(b().percent / 100, barWidth()), b().percent < 20 ? "#ff3b5c" : PALETTE[3])}
-            {value(` ${b().percent}% `)}
-            {muted(b().status === "Charging" ? "↑" : b().status === "Discharging" ? "↓" : "")}
-          </text>
-        )}
-      </Show>
+      {apiLine("today", oc.today)}
+      {apiLine("month", oc.month)}
     </box>
   )
 }

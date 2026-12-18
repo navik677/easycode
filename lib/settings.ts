@@ -29,7 +29,7 @@ export const SETTINGS: readonly SettingDef[] = [
   { key: "gifCols", category: "Sidebar", title: "GIF width (blocks)", kind: "number", default: 36, min: 8, max: 120, description: "Half-block fallback" },
   { key: "gifFps", category: "Sidebar", title: "GIF frame rate", kind: "number", default: 15, min: 1, max: 60, description: "Frames per second" },
   { key: "sidebarStats", category: "Sidebar", title: "Context, speed, ping", kind: "bool", default: true, description: "Top of the sidebar" },
-  { key: "sidebarWidgets", category: "Sidebar", title: "Widgets", kind: "bool", default: true, description: "GitHub, sessions, hardware" },
+  { key: "sidebarWidgets", category: "Sidebar", title: "Widgets", kind: "bool", default: true, description: "GitHub, sessions, limits, API spend" },
   { key: "snowman", category: "Sidebar", title: "Snowman", kind: "bool", default: true, description: "Bottom of the sidebar" },
   {
     key: "pet",

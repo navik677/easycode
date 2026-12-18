@@ -5,6 +5,7 @@ import { createSignal, onCleanup } from "solid-js"
 import { CALENDAR_QUERY, parseCalendar, parseCommits, type Calendar, type Commit } from "./lib/github.ts"
 import { cpuPercent, parseMeminfo, parseProcStat, pickTemp, pushHistory, type CpuSample } from "./lib/hw.ts"
 import { sessionsPerDay } from "./lib/stats.ts"
+import { parseUsageLimits, periodUsage, type PeriodUsage, type UsageLimits } from "./lib/usage.ts"
 
 export const DAYS = 14
 export const HISTORY = 30
@@ -19,8 +20,11 @@ export type OpencodeStats = {
   activeDays?: number
   prompts?: number
   tokens?: number
+  today?: PeriodUsage
+  month?: PeriodUsage
   fetched: number
 }
+export type UsageLimitsState = { info?: UsageLimits | null; error?: string; fetched: number }
 
 function gh(args: string[]): Promise<string> {
   return new Promise((resolve, reject) =>
@@ -34,6 +38,7 @@ function gh(args: string[]): Promise<string> {
 export function createDashData(context: Plugin.Context) {
   const [github, setGithub] = context.storage.memory<Github>("github", { initial: { fetched: 0 } })
   const [opencode, setOpencode] = context.storage.memory<OpencodeStats>("opencode-stats", { initial: { fetched: 0 } })
+  const [limits, setLimits] = context.storage.memory<UsageLimitsState>("usage-limits", { initial: { fetched: 0 } })
 
   const refreshGithub = () => {
     if (Date.now() - github.fetched < GH_TTL_MS && !github.error) return
@@ -69,14 +74,13 @@ export function createDashData(context: Plugin.Context) {
         })
       })
       .catch(() => {})
-    void context.client.experimental.session
-      .stats({
-        from: new Date(now.getFullYear(), 0, 1).getTime(),
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-        tools: "none",
-      })
-      .then((r) => {
-        const s = ((r as any)?.data ?? r) as { streak: number; activeDays: number; prompts: number; tokens: { input: number; output: number } }
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
+    const stats = async (from: number) => {
+      const r = await context.client.experimental.session.stats({ from, timezone, tools: "none" })
+      return (r as any)?.data ?? r
+    }
+    void stats(new Date(now.getFullYear(), 0, 1).getTime())
+      .then((s: any) => {
         setOpencode((d) => {
           d.streak = s.streak
           d.activeDays = s.activeDays
@@ -85,14 +89,53 @@ export function createDashData(context: Plugin.Context) {
         })
       })
       .catch(() => {})
+    void stats(new Date(now.getFullYear(), now.getMonth(), 1).getTime())
+      .then((s: any) => {
+        const used = periodUsage(s)
+        if (used) setOpencode((d) => void (d.month = used))
+      })
+      .catch(() => {})
+    void stats(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime())
+      .then((s: any) => {
+        const used = periodUsage(s)
+        if (used) setOpencode((d) => void (d.today = used))
+      })
+      .catch(() => {})
+  }
+
+  const refreshLimits = () => {
+    if (Date.now() - limits.fetched < OC_TTL_MS) return
+    setLimits((d) => void (d.fetched = Date.now()))
+    const usage = (context.client as any).experimental?.usage
+    if (typeof usage?.limits !== "function") {
+      setLimits((d) => void (d.error = "not supported by this opencode"))
+      return
+    }
+    const location = (context as any).location ?? context.data.location.default()
+    void Promise.resolve(usage.limits({ location }))
+      .then((r: unknown) => {
+        const info = parseUsageLimits(r)
+        setLimits((d) => {
+          d.info = info
+          d.error = undefined
+        })
+      })
+      .catch((error: unknown) => {
+        setLimits((d) => {
+          d.info = undefined
+          d.error = error instanceof Error ? error.message : String(error)
+        })
+      })
   }
 
   return {
     github,
     opencode,
+    limits,
     refresh() {
       refreshGithub()
       refreshOpencode()
+      refreshLimits()
     },
   }
 }

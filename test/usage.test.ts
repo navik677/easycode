@@ -1,0 +1,71 @@
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { budgetFill, formatReset, parseUsageLimits, periodUsage, topBudgets, usd, type UsageBudget } from "../lib/usage.ts"
+
+const meter = (percent: number, resetsAt = 1000) => ({ percent, limited: false, resetsAt })
+
+test("parseUsageLimits unwraps a response and keeps Go meters and budgets", () => {
+  const info = {
+    workspace: { id: "ws_1", name: "Home", usageURL: "https://opencode.ai/console" },
+    go: { rolling: meter(30), weekly: meter(70), monthly: meter(20) },
+    budgets: [
+      { id: "b1", limit: 10, spent: 3.54, scope: "each", per: "set", coverage: "all", models: [], vendors: [], picked: true, shared: false, resetsAt: 1000 },
+      { id: "bad", limit: "nope" },
+    ],
+  }
+  const parsed = parseUsageLimits({ location: { directory: "/x" }, data: info })
+  assert.ok(parsed)
+  assert.equal(parsed.workspace.id, "ws_1")
+  assert.equal(parsed.go?.rolling.percent, 30)
+  assert.equal(parsed.budgets.length, 1)
+  assert.deepEqual(parseUsageLimits({ location: {}, data: null }), null)
+  assert.deepEqual(parseUsageLimits(null), null)
+  assert.deepEqual(parseUsageLimits({}), null)
+})
+
+test("parseUsageLimits clamps meter percentages", () => {
+  const parsed = parseUsageLimits({
+    workspace: { id: "w", usageURL: "" },
+    go: { rolling: meter(140), weekly: meter(-2), monthly: meter(100) },
+    budgets: [],
+  })
+  assert.equal(parsed?.go?.rolling.percent, 100)
+  assert.equal(parsed?.go?.weekly.percent, 0)
+})
+
+test("topBudgets sorts by used share and budgetFill is clamped", () => {
+  const b = (id: string, spent: number, limit: number, picked = false): UsageBudget => ({
+    id, spent, limit, picked, resetsAt: 0, scope: "each", per: "set", coverage: "all", shared: false, vendors: [], models: [],
+  })
+  const list = [b("low", 1, 10), b("full", 15, 10), b("half", 5, 10, true)]
+  assert.deepEqual(topBudgets(list, 2).map((x) => x.id), ["full", "half"])
+  assert.equal(budgetFill(b("full", 15, 10)), 1)
+  assert.equal(budgetFill(b("zero", 5, 0)), 1)
+  assert.equal(budgetFill(b("half", 5, 10)), 0.5)
+})
+
+test("formatReset shows now, minutes, hours and days", () => {
+  assert.equal(formatReset(1000, 2000), "now")
+  assert.equal(formatReset(1000 + 60_000, 1000), "1m")
+  assert.equal(formatReset(1000 + 3 * 3600_000, 1000), "3h")
+  assert.equal(formatReset(1000 + 3 * 86_400_000, 1000), "3d")
+})
+
+test("usd formats zero, small and normal amounts", () => {
+  assert.equal(usd(0), "$0")
+  assert.equal(usd(0.0042), "$0.0042")
+  assert.equal(usd(3.543), "$3.54")
+  assert.equal(usd(Number.NaN), "$—")
+})
+
+test("periodUsage totals tokens, cost and calls, accepting a wrapped response", () => {
+  const stats = {
+    cost: 1.5,
+    steps: 12,
+    tokens: { input: 100, output: 20, reasoning: 30, cache: { read: 1000, write: 50 } },
+  }
+  assert.deepEqual(periodUsage(stats), { cost: 1.5, tokens: 1200, calls: 12 })
+  assert.deepEqual(periodUsage({ data: stats }), { cost: 1.5, tokens: 1200, calls: 12 })
+  assert.deepEqual(periodUsage({ prompts: 4 }), { cost: 0, tokens: 0, calls: 4 })
+  assert.equal(periodUsage(null), undefined)
+})
