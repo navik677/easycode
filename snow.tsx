@@ -1,7 +1,7 @@
 import type { Plugin } from "@opencode/plugin/tui"
 import { RGBA, type OptimizedBuffer } from "@opentui/core"
 import { createEffect, createMemo, createSignal, Index, onCleanup, Show } from "solid-js"
-import { createSnow, nearOccupied, snowChar, SPEEDS, stepSnow, type Flake } from "./lib/snow.ts"
+import { createSnow, nearOccupied, pageBackground, snowChar, SPEEDS, stepSnow, type Flake } from "./lib/snow.ts"
 
 const COUNT = 30
 const FPS = 10
@@ -11,7 +11,7 @@ const STRENGTH = [0.45, 0.7, 1]
 type Cell = { x: number; y: number; char: string; layer: number }
 
 /**
- * Sparse ASCII snow on the home screen. Flakes are ordinary text nodes; a post-process hook only *reads*
+ * Sparse ASCII snow on the home screen and in the chat. Flakes are ordinary text nodes; a post-process hook only *reads*
  * each composed frame to learn which cells hold text or panels, and flakes near those are hidden.
  */
 export function mountSnow(context: Plugin.Context): () => void {
@@ -22,14 +22,24 @@ export function mountSnow(context: Plugin.Context): () => void {
   let occupied = new Uint8Array(0)
   let drawn = new Set<number>()
   let active = false
+  // Scan at most one frame per snow step; other renders (GIF, typing) skip it.
+  let wantRead = true
 
   const read = (buffer: OptimizedBuffer) => {
-    if (!active) return
+    if (!active || !wantRead) return
+    wantRead = false
     const { width, height } = buffer
     const next = new Uint8Array(width * height)
     buffer.withBuffers((cells) => {
       const n = width * height
-      for (let i = 0; i < n; i++) if (cells.char[i] !== 32 && !drawn.has(i)) next[i] = 1
+      // Text, or any surface that is not the page itself (panels, prompt, sidebar, menus).
+      const [r, g, b, a] = pageBackground(cells.bg, n)
+      const bg = cells.bg
+      for (let i = 0; i < n; i++) {
+        const j = i * 4
+        if (bg[j] !== r || bg[j + 1] !== g || bg[j + 2] !== b || bg[j + 3] !== a) next[i] = 1
+        else if (cells.char[i] !== 32 && !drawn.has(i)) next[i] = 1
+      }
     })
     occupied = next
     size = { width, height }
@@ -39,7 +49,11 @@ export function mountSnow(context: Plugin.Context): () => void {
   context.ui.slot({
     append: "app",
     render() {
-      const home = createMemo(() => context.ui.router.current().type === "home")
+      // Home always; the chat too unless `snowChat: false`.
+      const home = createMemo(() => {
+        const type = context.ui.router.current().type
+        return type === "home" || (type === "session" && context.options.snowChat !== false)
+      })
       const [cells, setCells] = createSignal<Cell[]>([])
       let flakes: Flake[] = []
       let flakesFor = { width: 0, height: 0 }
@@ -51,7 +65,10 @@ export function mountSnow(context: Plugin.Context): () => void {
         active = true
         const tick = () => {
           const { width, height } = size
-          if (!width || !height) return renderer.requestRender()
+          if (!width || !height) {
+            wantRead = true
+            return renderer.requestRender()
+          }
           if (width !== flakesFor.width || height !== flakesFor.height) {
             flakesFor = { width, height }
             flakes = createSnow(COUNT, width, height, Math.random)
@@ -68,6 +85,7 @@ export function mountSnow(context: Plugin.Context): () => void {
           const ox = origin?.x ?? 0
           const oy = origin?.y ?? 0
           setCells(visible.map((c) => ({ ...c, x: c.x - ox, y: c.y - oy })))
+          wantRead = true
         }
         tick()
         const timer = setInterval(tick, 1000 / FPS)
