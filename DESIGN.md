@@ -29,4 +29,4 @@ Turn the plain opencode TUI into something loud and alive: animated, informative
 - Theme JSON V2 format in `~/.config/opencode/themes/rice.json`.
 
 ## Left to the builder
-Exact colors, ASCII art, quote list, layout tuning after visual check (tmux capture).
+Chosen: neon PALETTE (lib/color.ts), RICED wordmark, 12 quotes, banner at top=2 hidden below 80x30; sidebar animation (pipes/gif/off, user request) replaced the RICE DASH header; GIF configurable via plugin options. See README.md.
