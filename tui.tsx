@@ -6,6 +6,7 @@ import { mountAudio } from "./audio.ts"
 import { mountStats } from "./stats.tsx"
 import { mountWalSync } from "./walsync.ts"
 import { createDashData } from "./dashdata.ts"
+import { mountSnow } from "./snow.tsx"
 
 export default Plugin.define({
   id: "rice",
@@ -13,6 +14,7 @@ export default Plugin.define({
     const cleanups: Array<() => void> = []
     cleanups.push(mountWalSync(context))
     mountBanner(context)
+    cleanups.push(mountSnow(context))
     const dash = createDashData(context)
     cleanups.push(mountSidebar(context, dash))
     cleanups.push(mountStatus(context))

@@ -3,7 +3,7 @@
 Local TUI plugin, auto-discovered from `~/.config/opencode/plugins/rice/` and hot-reloaded on save.
 
 ## What it adds
-- **Home**: native opencode logo; typed rotating quote in the footer.
+- **Home**: native opencode logo; typed rotating quote in the footer; sparse ASCII snow (30 flakes `·` `.` `*`, three speeds, muted theme color, 10 fps) that never lands on or next to text/panels and pauses off the home screen. `snow: false` turns it off.
 - **Sidebar**: pipes.sh-style animation or a GIF, context bar, tok/s of the last reply, Strata PC ping, then compact dashboard widgets (GitHub heatmap + streak + 2 latest commits, opencode sessions trend/streak/prompts/tokens, CPU/RAM/GPU/battery). Hide the widgets with option `sidebarWidgets: false`.
 - **Prompt footer**: animated agent mood (chillin / thinking / typing / tooling / table-flip) + clock.
 - **Sounds**: chiptune done / error / permission (`pw-play`), only in the TUI showing the session; "done" waits for subagents. Desktop notifications: enable the built-in ones with `"attention": { "notifications": true }` in `cli.json`.
