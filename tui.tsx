@@ -1,11 +1,9 @@
 import { Plugin } from "@opencode/plugin/tui"
+import { mountBanner } from "./banner.tsx"
 
 export default Plugin.define({
   id: "rice",
   setup(context) {
-    context.ui.slot({
-      append: "home.footer.status",
-      render: () => <text fg={context.theme.text.base}>RICE-SMOKE</text>,
-    })
+    mountBanner(context)
   },
 })
