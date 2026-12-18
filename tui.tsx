@@ -2,6 +2,7 @@ import { Plugin } from "@opencode/plugin/tui"
 import { mountBanner } from "./banner.tsx"
 import { mountSidebar } from "./sidebar.tsx"
 import { mountStatus } from "./status.tsx"
+import { mountAudio } from "./audio.ts"
 
 export default Plugin.define({
   id: "rice",
@@ -10,6 +11,7 @@ export default Plugin.define({
     mountBanner(context)
     cleanups.push(mountSidebar(context))
     cleanups.push(mountStatus(context))
+    cleanups.push(mountAudio(context))
     return () => {
       for (const cleanup of cleanups) cleanup()
     }
