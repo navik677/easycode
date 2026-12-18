@@ -2,13 +2,24 @@ import type { Plugin } from "@opencode/plugin/tui"
 import { createMemo, createSignal, For, Index, onCleanup, Show } from "solid-js"
 import { lerpHex, PALETTE } from "./lib/color.ts"
 import { heatmap, streak, timeAgo } from "./lib/github.ts"
-import { bar } from "./lib/metrics.ts"
 import { compact, sparkBar } from "./lib/stats.ts"
-import { budgetFill, formatReset, topBudgets, usd, type UsageMeter } from "./lib/usage.ts"
+import {
+  budgetFill,
+  formatReset,
+  periodShare,
+  sliderKnob,
+  sliderSlots,
+  topBudgets,
+  usd,
+  type UsageBudget,
+  type UsageMeter,
+} from "./lib/usage.ts"
 import type { DashData } from "./dashdata.ts"
 
 const HEAT_COLORS = ["#3a3a3a", lerpHex("#1a1a1a", PALETTE[3], 0.35), lerpHex("#1a1a1a", PALETTE[3], 0.6), lerpHex("#1a1a1a", PALETTE[3], 0.8), PALETTE[3]]
-const LABEL = 5
+const LABEL = 7
+const ALERT = "#ff3b5c"
+const TRACK = "#50506c"
 
 /** Compact dashboard for the sidebar: GitHub, opencode activity, usage limits and API spend. */
 export function SideWidgets(props: { context: Plugin.Context; dash: DashData }) {
@@ -33,32 +44,91 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData }) 
       <b>{text}</b>
     </text>
   )
-  const barWidth = () => Math.max(4, inner() - LABEL - 12)
-  const meter = (label: string, m: UsageMeter) => (
-    <text wrapMode="none">
-      {muted(label.padEnd(LABEL))}
-      {value(bar(m.percent / 100, barWidth()), m.limited ? "#ff3b5c" : PALETTE[2])}
-      {value(` ${String(Math.round(m.percent)).padStart(3)}%`, m.limited ? "#ff3b5c" : undefined)}
-      {muted(` ${formatReset(m.resetsAt, now())}`)}
-    </text>
-  )
-  const apiLine = (label: "today" | "month", used: { cost: number; tokens: number; calls: number } | undefined) => (
-    <text wrapMode="none">
-      {muted(label)}
-      <Show when={used} fallback={muted(" …")}>
-        {(u) => (
+  const cube = (fg: string, bg: string) => <span style={{ fg, bg }}>{"▀"}</span>
+  const slider = (fill: number, slots: number, color: string, alert = false) => {
+    const base = alert ? ALERT : color
+    const knob = sliderKnob(fill, slots)
+    const light = lerpHex(base, "#ffffff", 0.55)
+    const dark = lerpHex(base, "#000000", 0.45)
+    return (
+      <For each={Array.from({ length: slots }, (_, i) => i)}>
+        {(i) => (
           <>
-            {value(` ${usd(u().cost)}`, PALETTE[4])}
-            {muted(" · ")}
-            {value(compact(u().tokens))}
-            {muted(" tok · ")}
-            {value(u().calls)}
-            {muted(" calls")}
+            {i > 0 ? " " : ""}
+            <Show when={i <= knob} fallback={<span style={{ fg: TRACK }}>{"▄▄"}</span>}>
+              <Show
+                when={i === knob}
+                fallback={
+                  <>
+                    {cube(light, base)}
+                    {cube(light, dark)}
+                  </>
+                }
+              >
+                {cube("#ffffff", lerpHex(base, "#ffffff", 0.55))}
+                {cube("#ffffff", lerpHex(base, "#ffffff", 0.25))}
+              </Show>
+            </Show>
           </>
         )}
-      </Show>
-    </text>
-  )
+      </For>
+    )
+  }
+  const meter = (label: string, m: UsageMeter) => {
+    const pct = ` ${String(Math.round(m.percent)).padStart(3)}%`
+    const reset = ` ${formatReset(m.resetsAt, now())}`
+    const slots = sliderSlots(inner() - LABEL - pct.length - reset.length)
+    return (
+      <text wrapMode="none">
+        {muted(label.padEnd(LABEL))}
+        {slider(m.percent / 100, slots, PALETTE[2], m.limited)}
+        {value(pct, m.limited ? ALERT : undefined)}
+        {muted(reset)}
+      </text>
+    )
+  }
+  const budgetLine = (b: UsageBudget) => {
+    const suffix = ` ${usd(b.spent)}/${usd(b.limit)}`
+    const fill = budgetFill(b)
+    const slots = sliderSlots(inner() - LABEL - suffix.length)
+    return (
+      <text wrapMode="none">
+        {muted("budget".padEnd(LABEL))}
+        {slider(fill, slots, PALETTE[4], fill >= 1)}
+        {value(suffix)}
+      </text>
+    )
+  }
+  const apiLine = (label: "today" | "month") => {
+    const used = () => (label === "today" ? oc.today : oc.month)
+    return (
+      <>
+        <text wrapMode="none">
+          {muted(label.padEnd(LABEL))}
+          <Show when={used()} fallback={muted(" …")}>
+            {(u) => {
+              const fill = label === "today" ? periodShare(oc.today, oc.month) : 1
+              const slots = sliderSlots(inner() - LABEL)
+              return slider(fill, slots, label === "today" ? PALETTE[0] : PALETTE[1])
+            }}
+          </Show>
+        </text>
+        <Show when={used()}>
+          {(u) => (
+            <text wrapMode="none">
+              {muted(" ".repeat(LABEL))}
+              {value(usd(u().cost), PALETTE[4])}
+              {muted(" · ")}
+              {value(compact(u().tokens), PALETTE[2])}
+              {muted(" tok · ")}
+              {value(u().calls)}
+              {muted(" req")}
+            </text>
+          )}
+        </Show>
+      </>
+    )
+  }
 
   const heat = createMemo(() => (github.calendar ? heatmap(github.calendar.days, inner() - 1) : []))
   const ghStreak = createMemo(() => (github.calendar ? streak(github.calendar.days, new Date().toISOString().slice(0, 10)) : 0))
@@ -129,15 +199,7 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData }) 
                 </>
               )}
             </Show>
-            <For each={topBudgets(info().budgets, 2)}>
-              {(b) => (
-                <text wrapMode="none">
-                  {muted("budget".padEnd(LABEL))}
-                  {value(bar(budgetFill(b), barWidth()), budgetFill(b) >= 1 ? "#ff3b5c" : PALETTE[4])}
-                  {value(` ${usd(b.spent)}/${usd(b.limit)}`)}
-                </text>
-              )}
-            </For>
+            <For each={topBudgets(info().budgets, 2)}>{(b) => budgetLine(b)}</For>
             <Show when={!info().go && info().budgets.length === 0}>
               <text fg={theme.text.muted}>no Go or Console budgets</text>
             </Show>
@@ -147,8 +209,8 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData }) 
       <text wrapMode="none">
         <b>{value("api", PALETTE[2])}</b>
       </text>
-      {apiLine("today", oc.today)}
-      {apiLine("month", oc.month)}
+      {apiLine("today")}
+      {apiLine("month")}
     </box>
   )
 }

@@ -108,7 +108,27 @@ export function usd(n: number): string {
 
 export type PeriodUsage = { cost: number; tokens: number; calls: number }
 
-/** Today / month / year totals from `experimental.session.stats`. */
+/** Number of 2-column cubes that fit in `width` columns, with one-column gaps. */
+export function sliderSlots(width: number): number {
+  const w = Math.max(9, Math.floor(width))
+  return Math.max(3, Math.floor((w + 1) / 3))
+}
+
+/** Index of the slider knob for a 0..1 fill across `slots` cubes. */
+export function sliderKnob(fill: number, slots: number): number {
+  if (slots <= 1) return 0
+  const clamped = Number.isFinite(fill) ? Math.max(0, Math.min(1, fill)) : 0
+  return Math.round(clamped * (slots - 1))
+}
+
+/** A period's share of a larger period as a 0..1 slider fill (tokens first, then calls). */
+export function periodShare(part: PeriodUsage | undefined, whole: PeriodUsage | undefined): number {
+  if (!part || !whole) return 0
+  const value = part.tokens > 0 && whole.tokens > 0 ? part.tokens / whole.tokens : whole.calls > 0 ? part.calls / whole.calls : 0
+  return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0
+}
+
+/** Today / month totals from `experimental.session.stats`. */
 export function periodUsage(raw: unknown): PeriodUsage | undefined {
   if (!raw || typeof raw !== "object") return undefined
   const s = (raw as { data?: unknown }).data ?? raw

@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { budgetFill, formatReset, parseUsageLimits, periodUsage, topBudgets, usd, type UsageBudget } from "../lib/usage.ts"
+import { budgetFill, formatReset, parseUsageLimits, periodShare, periodUsage, sliderKnob, sliderSlots, topBudgets, usd, type UsageBudget } from "../lib/usage.ts"
 
 const meter = (percent: number, resetsAt = 1000) => ({ percent, limited: false, resetsAt })
 
@@ -56,6 +56,34 @@ test("usd formats zero, small and normal amounts", () => {
   assert.equal(usd(0.0042), "$0.0042")
   assert.equal(usd(3.543), "$3.54")
   assert.equal(usd(Number.NaN), "$—")
+})
+
+test("sliderSlots fits 2-column cubes with gaps and keeps at least 3", () => {
+  assert.equal(sliderSlots(8), 3)
+  assert.equal(sliderSlots(9), 3)
+  assert.equal(sliderSlots(11), 4)
+  assert.equal(sliderSlots(20), 7)
+})
+
+test("sliderKnob maps a clamped fill to a cube index", () => {
+  assert.equal(sliderKnob(0, 10), 0)
+  assert.equal(sliderKnob(0.3, 10), 3)
+  assert.equal(sliderKnob(0.5, 10), 5)
+  assert.equal(sliderKnob(1, 10), 9)
+  assert.equal(sliderKnob(-1, 10), 0)
+  assert.equal(sliderKnob(2, 10), 9)
+  assert.equal(sliderKnob(Number.NaN, 10), 0)
+  assert.equal(sliderKnob(0.5, 1), 0)
+})
+
+test("periodShare uses tokens, then calls, and clamps", () => {
+  const p = (tokens: number, calls: number) => ({ cost: 0, tokens, calls })
+  assert.equal(periodShare(p(25, 10), p(100, 50)), 0.25)
+  assert.equal(periodShare(p(0, 10), p(0, 50)), 0.2)
+  assert.equal(periodShare(p(200, 0), p(100, 0)), 1)
+  assert.equal(periodShare(undefined, p(1, 1)), 0)
+  assert.equal(periodShare(p(1, 1), undefined), 0)
+  assert.equal(periodShare(p(1, 0), p(0, 0)), 0)
 })
 
 test("periodUsage totals tokens, cost and calls, accepting a wrapped response", () => {
