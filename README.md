@@ -4,7 +4,7 @@ Local TUI plugin, auto-discovered from `~/.config/opencode/plugins/rice/` and ho
 
 ## What it adds
 - **Home**: native opencode logo; typed rotating quote in the footer.
-- **Sidebar**: pipes.sh-style animation or a GIF, context bar, tok/s of the last reply, Strata PC ping.
+- **Sidebar**: pipes.sh-style animation or a GIF, context bar, tok/s of the last reply, Strata PC ping, then compact dashboard widgets (GitHub heatmap + streak + 2 latest commits, opencode sessions trend/streak/prompts/tokens, CPU/RAM/GPU/battery). Hide the widgets with option `sidebarWidgets: false`.
 - **Prompt footer**: animated agent mood (chillin / thinking / typing / tooling / table-flip) + clock.
 - **Sounds**: chiptune done / error / permission (`pw-play`), only in the TUI showing the session; "done" waits for subagents. Desktop notifications: enable the built-in ones with `"attention": { "notifications": true }` in `cli.json`.
 - **`/rice`** or **`/dash`**: dashboard — GitHub contribution heatmap (26 weeks), streak and latest commits (`gh`, cached 15 min); opencode sessions per day, streak, active days, prompts, tokens, top tools; live hardware: CPU sparkline + temp, RAM, Intel GPU freq, battery, load, NVMe temp.
@@ -29,6 +29,7 @@ Local TUI plugin, auto-discovered from `~/.config/opencode/plugins/rice/` and ho
 ```
 - `gif`: any GIF/video ffmpeg can read; empty = bundled demo (`media/frames.json`). Converted once to `~/.cache/opencode-rice/`, re-converted when the file or size settings change. Shown in the sidebar when the animation mode is `gif` (`/anim`).
 - `sounds: false` mutes the plugin's sounds.
+- `sidebarWidgets: false` hides the GitHub/opencode/hardware widgets in the sidebar.
 
 ## Dev
 - `npm test` — pure logic in `lib/` (Node 24, native TS).

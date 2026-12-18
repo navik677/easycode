@@ -3,6 +3,8 @@ import { createMemo, Show } from "solid-js"
 import { gradient, PALETTE } from "./lib/color.ts"
 import { bar, contextFill, pingLabel, tokensPerSecond } from "./lib/metrics.ts"
 import { ANIM_MODES, SidebarAnim, type AnimMode } from "./anim.tsx"
+import { SideWidgets } from "./sidewidgets.tsx"
+import type { DashData } from "./dashdata.ts"
 
 const DEFAULT_BASE_URL = "https://win.tail140dc5.ts.net:8443/v1"
 const PING_MS = 10_000
@@ -84,7 +86,7 @@ function Dash(props: { context: Plugin.Context; sessionID: string; ping: Ping })
   )
 }
 
-export function mountSidebar(context: Plugin.Context): () => void {
+export function mountSidebar(context: Plugin.Context, dash: DashData): () => void {
   const baseURL = String(context.options.strataURL ?? DEFAULT_BASE_URL).replace(/\/$/, "")
   const [ping, setPing] = context.storage.memory<Ping>("ping", { initial: { checked: 0 } })
 
@@ -138,6 +140,9 @@ export function mountSidebar(context: Plugin.Context): () => void {
       <box>
         <SidebarAnim context={context} mode={anim.mode} options={context.options} />
         <Dash context={context} sessionID={input.sessionID} ping={ping} />
+        <Show when={context.options.sidebarWidgets !== false}>
+          <SideWidgets context={context} dash={dash} />
+        </Show>
       </box>
     ),
   })

@@ -55,3 +55,11 @@ test("histogramRows uses partial blocks for fractions", () => {
   assert.equal(rows[0][1], "█")
   assert.equal(rows[0][0], "▁")
 })
+
+import { compact } from "../lib/stats.ts"
+
+test("compact shortens big numbers", () => {
+  assert.equal(compact(999), "999")
+  assert.equal(compact(1530), "1.5k")
+  assert.equal(compact(24_700_000), "24.7M")
+})
