@@ -1,9 +1,9 @@
 # rice
 
-A TUI plugin that rices **opencode v2.5.1**: snow on the home screen and in the chat, a GIF or pipes
-animation in the sidebar, a waving snowman, live GitHub / session / hardware widgets, a dashboard page,
-an animated agent mood, chiptune sounds and a theme that follows your wal colors. Everything can be
-switched on and off from inside opencode.
+A TUI plugin that rices **opencode v2.6.4**: snow on the home screen and in the chat, a GIF or pipes
+animation in the sidebar, a waving snowman, a walking pet, live GitHub / session / usage / API widgets,
+a dashboard page, an animated agent mood, chiptune sounds and a theme that follows your wal colors.
+Everything can be switched on and off from inside opencode.
 
 It is a local plugin: opencode finds it in `~/.config/opencode/plugins/rice/` and reloads it on every save.
 
@@ -17,9 +17,11 @@ It is a local plugin: opencode finds it in `~/.config/opencode/plugins/rice/` an
   - [In cli.json](#in-clijson)
   - [All settings](#all-settings)
 - [Commands](#commands)
+- [Pet](#pet)
 - [How it works](#how-it-works)
 - [Troubleshooting](#troubleshooting)
 - [Project layout](#project-layout)
+- [Credits](#credits)
 - [Development](#development)
 
 ## What you get
@@ -44,8 +46,11 @@ It is a local plugin: opencode finds it in `~/.config/opencode/plugins/rice/` an
 - Widgets:
   - **github**: contribution heatmap, yearly total, streak, the 2 latest commits;
   - **opencode**: sessions over 14 days, today, streak, sessions, prompts, tokens;
-  - **hardware**: CPU graph and temperature, RAM, GPU clock, battery.
-- At the bottom: a waving, blinking snowman with a little snowfall.
+  - **limits**: OpenCode Go rolling 5h / weekly / monthly usage and the fullest Console budgets, with
+    reset countdowns. When no Console workspace is linked, it says "not signed in to Console";
+  - **api**: today's and this month's API cost, tokens and calls.
+- At the bottom: a waving, blinking snowman with a little snowfall, and a vscode-pets pet that walks,
+  idles and chases a thrown ball (dog by default; `/pet off` hides it).
 
 **Dashboard: `/dash` (or `/rice`)**
 
@@ -65,11 +70,12 @@ transparent by default. Menus are always opaque, so nothing shows through popups
 
 | Needed for | Tool |
 |---|---|
-| everything | opencode **v2.5.1** (TUI plugin API `@opencode/plugin/tui`) |
+| everything | opencode **v2.6.4** (TUI plugin API `@opencode/plugin/tui`) |
 | GIF conversion, sound files | `ffmpeg` (with `libopenh264` or `libx264` for real-pixel GIFs) |
 | real-pixel GIFs | kitty (or a terminal with sixel); elsewhere the GIF falls back to blocks |
 | sounds | `pw-play` (PipeWire) |
 | GitHub widgets | `gh`, logged in (`gh auth login`) |
+| pet | network access to GitHub and `ffmpeg` / `ffprobe`; sprites are cached in `~/.cache/opencode-rice/pets` |
 | CPU / NVMe temperature | `sensors` from lm_sensors |
 | wal theme | pywal (`~/.cache/wal/colors.json`) or kitty `~/.config/kitty/wal-colors.conf` |
 | tests, half-block GIF conversion | Node 24+ |
@@ -170,8 +176,11 @@ opencode reloads the plugin when the file is saved. A value of the wrong type (f
 | Sidebar | `gifCols` | `36` (8–120) | width of the half-block fallback |
 | Sidebar | `gifFps` | `15` (1–60) | GIF frame rate |
 | Sidebar | `sidebarStats` | `true` | ctx bar, tok/s and ping to the model server |
-| Sidebar | `sidebarWidgets` | `true` | github / opencode / hardware widgets |
+| Sidebar | `sidebarWidgets` | `true` | github / opencode / limits / api usage widgets |
 | Sidebar | `snowman` | `true` | snowman at the bottom of the sidebar |
+| Pet | `pet` | `dog` | vscode-pets sprite; `off` hides it |
+| Pet | `petColor` | empty (first color of the set) | e.g. `akita`, `brown`, `white` |
+| Pet | `petRows` | `4` (2–12) | pet height in rows |
 | Theme | `walTransparent` | `true` | transparent background in the `rice` theme |
 | Connection | `strataURL` | built-in | OpenAI-compatible base URL that `pc` pings (`<url>/models`) |
 
@@ -186,8 +195,25 @@ opencode reloads the plugin when the file is saved. A value of the wrong type (f
 | `/snow` | palette | toggle snow on home and in chat |
 | `/snowman` | palette | toggle the snowman |
 | `/mute` | `/sounds`, palette | toggle sounds |
+| `/pet` | palette "Rice: pick a pet" | pick a pet and color; `/pet <name> [color]` changes it, `/pet off` hides it |
+| `/pet ball` | palette "Rice: throw a ball to the pet" | throw a ball (`/pet ball` works too) |
 
 All of them are in the command palette (`ctrl+p`) under "Rice".
+
+## Pet
+
+The pet is a sprite set from [vscode-pets](https://github.com/tonybaloney/vscode-pets) in the sidebar
+footer. It walks, runs, idles, lies down and chases a ball across the full sidebar width.
+
+- `/pet` opens a pet picker, then a color picker for that pet.
+- `/pet fox white` picks a pet and color directly. An unknown color shows the available colors in a
+  toast and falls back to the first one.
+- `/pet ball` (or the palette command) throws a ball; `/pet off` hides the pet.
+- `petColor` empty uses the first color in the set; `petRows` changes its size.
+
+Sprites are downloaded from the vscode-pets repository on first use and converted with `ffmpeg` into
+cached sprite sheets under `~/.cache/opencode-rice/pets/`. The catalog is cached for a week and used
+stale when GitHub is unreachable. Nothing from the pet sets is distributed with this plugin.
 
 ## How it works
 
@@ -202,9 +228,16 @@ All of them are in the command palette (`ctrl+p`) under "Rice".
 - **Theme.** `walsync.ts` reads `~/.cache/wal/colors.json`, or else `~/.config/kitty/wal-colors.conf`, and
   writes `theme/rice.json` atomically. It watches both folders and rewrites the theme on change. With
   neither source present, it uses `theme/rice-neon.json`.
-- **GitHub.** `gh api graphql` for the contribution calendar and `gh api search/commits` for recent
-  commits, cached for 15 minutes. **opencode stats** come from the opencode service and are cached for
-  1 minute. **Hardware** is read from `/proc`, `/sys` and `sensors -j`, and only while it is on screen.
+- **GitHub and opencode data.** `gh api graphql` fetches the contribution calendar and commits, cached
+  for 15 minutes. **opencode stats** (`experimental.session.stats`) are cached for 1 minute and feed
+  both the sidebar and `/dash`; the **usage limits** endpoint
+  (`experimental.usage.limits`) is cached for 1 minute and gives OpenCode Go meters and Console budgets,
+  or `null` when the current location has no linked Console workspace. The sidebar checks these every
+  30 seconds. **Hardware** stays on `/dash` and is read from `/proc`, `/sys` and `sensors -j` only
+  while it is on screen.
+- **Pet.** Sprites are fetched as GIFs from the vscode-pets repository, converted to one-row PNG sprite
+  sheets with ffmpeg and written to `~/.cache/opencode-rice/pets/`. The animation runs at 8 fps and
+  updates the pet's position each frame; the ball is a thrown target the pet chases and then carries.
 - **Sounds.** opencode sends every event to every open window, so a sound plays only in the window that
   shows that session.
 
@@ -217,6 +250,8 @@ All of them are in the command palette (`ctrl+p`) under "Rice".
 | GIF says `converting gif…` for a long time | Big GIFs take a few seconds the first time; after that the cache is used. |
 | GIF shows an error | Check the path (`/rice-set gif …`) and that `ffmpeg` is installed. |
 | `gh:` error in the widgets | Run `gh auth login`. |
+| Limits says "not signed in to Console" | This location has no linked opencode Console workspace; API usage still shows local session totals. |
+| Pet stays on "fetching …" or shows an error | Check network access to GitHub and that `ffmpeg` and `ffprobe` are installed. Cached sprites live in `~/.cache/opencode-rice/pets`. |
 | No temperatures | Install lm_sensors (`sensors -j` must work). |
 | GPU or battery missing | The paths are for an Intel GPU (`/sys/class/drm/card1`) and `BAT1`. Other machines may need them changed in `dashdata.ts`. |
 | No sound | `pw-play` must exist, and `sounds` must be on (`/mute` toggles it). |
@@ -232,14 +267,16 @@ snow.tsx           snow on home and in chat (text nodes + frame read-back)
 snowman.tsx        sidebar footer snowman
 sidebar.tsx        sidebar: animation, ctx / speed / ping, widgets
 anim.tsx           pipes, half-block GIF, native video GIF
-sidewidgets.tsx    compact github / opencode / hardware widgets
-stats.tsx          /dash dashboard page
-dashdata.ts        shared cached data (gh, opencode stats) and hardware sampling
+sidewidgets.tsx    compact github / opencode / limits / api usage widgets
+stats.tsx          /dash dashboard page (including hardware)
+dashdata.ts        shared cached gh / opencode stats / usage limits, dashboard hardware sampling
+pet.tsx            sidebar footer pet view, /pet commands and ball action
+pets.ts            vscode-pets catalog and sprite download / ffmpeg sprite-sheet cache
 status.tsx         mood and clock under the prompt
 banner.tsx         typed quote in the home footer
 audio.ts           sounds
 walsync.ts         wal → theme/rice.json
-lib/               pure logic, all unit-tested (settings, snow, snowman, pipes, github, hw, wal, …)
+lib/               pure logic, all unit-tested (settings, snow, snowman, pipes, github, hw, pet, usage, …)
 test/              node:test suites for lib/
 script/            gif2frames.sh, make-sounds.sh
 media/             bundled demo GIF and its frames
@@ -247,6 +284,12 @@ sounds/            done / error / permission .wav
 theme/             rice.json (generated, git-ignored), rice-neon.json (fallback)
 DESIGN.md, PLAN.md original design and implementation plan
 ```
+
+## Credits
+
+- Pet sprites and animations come from [vscode-pets](https://github.com/tonybaloney/vscode-pets). The
+  extension is MIT-licensed, and individual sprite sets carry their own licences (for example, the dog
+  set is CC BY-ND 4.0). Sprites are downloaded on demand and are not redistributed with this plugin.
 
 ## Development
 
