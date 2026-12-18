@@ -3,13 +3,13 @@
 Local TUI plugin, auto-discovered from `~/.config/opencode/plugins/rice/` and hot-reloaded on save.
 
 ## What it adds
-- **Home**: animated gradient banner + typed rotating quotes (hidden below 80×30).
+- **Home**: native opencode logo; typed rotating quote in the footer.
 - **Sidebar**: pipes.sh-style animation or a GIF, context bar, tok/s of the last reply, Strata PC ping.
 - **Prompt footer**: animated agent mood (chillin / thinking / typing / tooling / table-flip) + clock.
-- **Sounds**: chiptune done / error / permission (`pw-play`), desktop notification when a run > 30 s finishes while the terminal is unfocused.
-- **`/rice`** (or palette → "Rice: stats"): sessions per day (14 d), totals, top tools of the current session.
+- **Sounds**: chiptune done / error / permission (`pw-play`), only in the TUI showing the session; "done" waits for subagents. Desktop notifications: enable the built-in ones with `"attention": { "notifications": true }` in `cli.json`.
+- **`/rice`** or **`/dash`**: dashboard — GitHub contribution heatmap (26 weeks), streak and latest commits (`gh`, cached 15 min); opencode sessions per day, streak, active days, prompts, tokens, top tools; live hardware: CPU sparkline + temp, RAM, Intel GPU freq, battery, load, NVMe temp.
 - **`/anim`** (or palette): cycle sidebar animation `pipes → gif → off` (remembered).
-- Theme `rice` (`~/.config/opencode/themes/rice.json` → `theme/rice.json`); pick it in settings or `cli.json` `theme.name`.
+- Theme `rice`: generated from wal on every load and whenever the scheme changes (`~/.cache/wal/colors.json`, else `~/.config/kitty/wal-colors.conf`); transparent background, opaque menus. Falls back to `theme/rice-neon.json`. Option `walTransparent: false` uses the wal background.
 
 ## Options (`~/.config/opencode/cli.json`)
 ```json
