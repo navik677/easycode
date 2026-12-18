@@ -20,7 +20,8 @@ Local TUI plugin, auto-discovered from `~/.config/opencode/plugins/rice/` and ho
       "gif": "~/Pictures/my.gif",
       "gifCols": 36,
       "gifRows": 10,
-      "gifFps": 10,
+      "gifFps": 20,
+      "gifHires": true,
       "sounds": true,
       "strataURL": "https://win.tail140dc5.ts.net:8443/v1"
     }
@@ -28,6 +29,7 @@ Local TUI plugin, auto-discovered from `~/.config/opencode/plugins/rice/` and ho
 ]
 ```
 - `gif`: any GIF/video ffmpeg can read; empty = bundled demo (`media/frames.json`). Converted once to `~/.cache/opencode-rice/`, re-converted when the file or size settings change. Shown in the sidebar when the animation mode is `gif` (`/anim`).
+- `gifHires` (default `true`): a configured GIF is converted once to H.264 (`libopenh264`, else `libx264`) and played by opentui's native video renderer — real pixels via kitty graphics in kitty, sixel where supported, 2×2 quadrant blocks elsewhere (e.g. tmux). Cheaper on CPU than half-blocks. Falls back to half-blocks if conversion/playback fails; `false` forces half-blocks.
 - `sounds: false` mutes the plugin's sounds.
 - `sidebarWidgets: false` hides the GitHub/opencode/hardware widgets in the sidebar.
 

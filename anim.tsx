@@ -1,6 +1,6 @@
 import type { Plugin } from "@opencode/plugin/tui"
 import { spawn } from "node:child_process"
-import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -65,6 +65,8 @@ export interface GifOptions {
   gifCols?: number
   gifRows?: number
   gifFps?: number
+  /** Play through opentui's native video renderer (kitty graphics / sixel / quadrant blocks). Default true. */
+  gifHires?: boolean
 }
 
 const CACHE_DIR = path.join(os.homedir(), ".cache", "opencode-rice")
@@ -164,8 +166,81 @@ function GifView(props: { context: Plugin.Context; options: GifOptions }) {
   )
 }
 
+const mp4Pending = new Map<string, Promise<string>>()
+
+function encode(input: string, out: string): Promise<void> {
+  const tmp = out + ".tmp.mp4"
+  const tryEncoder = (codec: string) =>
+    new Promise<void>((resolve, reject) => {
+      const args = ["-loglevel", "error", "-y", "-i", input, "-an", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p", "-c:v", codec, "-b:v", "2M", "-movflags", "+faststart", tmp]
+      const child = spawn("ffmpeg", args, { stdio: ["ignore", "ignore", "pipe"] })
+      let err = ""
+      child.stderr.on("data", (chunk) => (err += chunk))
+      child.on("error", reject)
+      child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(err.trim().split("\n").pop() || `ffmpeg exit ${code}`))))
+    })
+  return tryEncoder("libopenh264")
+    .catch(() => tryEncoder("libx264"))
+    .then(() => renameSync(tmp, out))
+}
+
+/** H.264 copy of the configured GIF for the native video renderer, cached by file + mtime. */
+function videoFile(options: GifOptions): Promise<string> {
+  if (typeof options.gif !== "string" || !options.gif) return Promise.reject(new Error("no gif"))
+  const file = path.resolve(expandHome(options.gif, os.homedir()))
+  const pending = mp4Pending.get(file)
+  if (pending) return pending
+  const task = (async () => {
+    const info = statSync(file)
+    const out = path.join(CACHE_DIR, cacheName({ file, mtimeMs: info.mtimeMs, size: info.size, cols: 0, rows: 0, fps: 0 }, "mp4"))
+    if (!existsSync(out)) {
+      mkdirSync(CACHE_DIR, { recursive: true })
+      await encode(file, out)
+    }
+    return out
+  })()
+  mp4Pending.set(file, task)
+  task.catch(() => mp4Pending.delete(file))
+  return task
+}
+
+function VideoView(props: { context: Plugin.Context; options: GifOptions; rows: number; onFail: () => void }) {
+  const [source, setSource] = createSignal<string>()
+  let disposed = false
+  onCleanup(() => (disposed = true))
+  videoFile(props.options).then(
+    (file) => !disposed && setSource(file),
+    () => !disposed && props.onFail(),
+  )
+  return (
+    <Switch>
+      <Match when={!source()}>
+        <text fg={props.context.theme.text.muted}>converting gif…</text>
+      </Match>
+      <Match when={source()}>
+        <box width="100%" height={props.rows}>
+          <video
+            source={source()}
+            autoplay
+            loop
+            audio={false}
+            fit="cover"
+            maxFps={Math.min(60, Math.max(1, props.options.gifFps ?? 20))}
+            width="100%"
+            height="100%"
+            onError={() => props.onFail()}
+          />
+        </box>
+      </Match>
+    </Switch>
+  )
+}
+
 export function SidebarAnim(props: { context: Plugin.Context; mode: AnimMode; options: GifOptions }) {
   const [width, setWidth] = createSignal(0)
+  const [videoFailed, setVideoFailed] = createSignal(false)
+  // Native video needs a configured GIF; the bundled demo only exists as half-block frames.
+  const hires = () => props.options.gifHires !== false && typeof props.options.gif === "string" && !!props.options.gif && !videoFailed()
   return (
     <box
       width="100%"
@@ -178,6 +253,9 @@ export function SidebarAnim(props: { context: Plugin.Context; mode: AnimMode; op
       <Switch>
         <Match when={props.mode === "pipes" && width() > 0}>
           <PipesView width={width()} />
+        </Match>
+        <Match when={props.mode === "gif" && hires()}>
+          <VideoView context={props.context} options={props.options} rows={props.options.gifRows ?? 10} onFail={() => setVideoFailed(true)} />
         </Match>
         <Match when={props.mode === "gif"}>
           <GifView context={props.context} options={props.options} />

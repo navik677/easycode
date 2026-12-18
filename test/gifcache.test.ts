@@ -21,3 +21,10 @@ test("cacheName changes when the file or size settings change", () => {
   assert.notEqual(a, cacheName({ ...base, cols: 30 }))
   assert.notEqual(a, cacheName({ ...base, file: "/b.gif" }))
 })
+
+test("cacheName can produce an mp4 name distinct from the frames cache", () => {
+  const base = { file: "/a.gif", mtimeMs: 1, size: 2, cols: 36, rows: 10, fps: 10 }
+  const mp4 = cacheName(base, "mp4")
+  assert.match(mp4, /^[0-9a-f]{16}\.mp4$/)
+  assert.equal(mp4.slice(0, 16), cacheName(base).slice(0, 16))
+})

@@ -17,7 +17,7 @@ export function expandHome(p: string, home: string): string {
 }
 
 /** Cache file name for converted frames; changes whenever the GIF or the conversion settings change. */
-export function cacheName(src: GifSource): string {
+export function cacheName(src: GifSource, ext = "json"): string {
   const key = JSON.stringify([src.file, src.mtimeMs, src.size, src.cols, src.rows, src.fps])
-  return createHash("sha256").update(key).digest("hex").slice(0, 16) + ".json"
+  return createHash("sha256").update(key).digest("hex").slice(0, 16) + "." + ext
 }
