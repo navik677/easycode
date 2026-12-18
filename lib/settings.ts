@@ -31,6 +31,17 @@ export const SETTINGS: readonly SettingDef[] = [
   { key: "sidebarStats", category: "Sidebar", title: "Context, speed, ping", kind: "bool", default: true, description: "Top of the sidebar" },
   { key: "sidebarWidgets", category: "Sidebar", title: "Widgets", kind: "bool", default: true, description: "GitHub, sessions, hardware" },
   { key: "snowman", category: "Sidebar", title: "Snowman", kind: "bool", default: true, description: "Bottom of the sidebar" },
+  {
+    key: "pet",
+    category: "Pet",
+    title: "Pet",
+    kind: "choice",
+    choices: ["off", "dog", "fox", "panda", "raccoon", "turtle", "crab", "chicken", "cockatiel", "rat", "snake", "snail", "rubber-duck", "clippy", "deno", "finley", "horse", "mod", "monkey", "morph", "rocky", "skeleton", "totoro", "zappy"],
+    default: "dog",
+    description: "vscode-pets sprite in the sidebar",
+  },
+  { key: "petColor", category: "Pet", title: "Pet color", kind: "text", default: "", empty: "(first)", description: "e.g. brown, akita, white" },
+  { key: "petRows", category: "Pet", title: "Pet size", kind: "number", default: 4, min: 2, max: 12, description: "Rows the pet is tall" },
   { key: "walTransparent", category: "Theme", title: "Transparent background", kind: "bool", default: true, description: "Of the rice theme" },
   { key: "strataURL", category: "Connection", title: "PC address", kind: "text", default: "", empty: "(built-in)", description: "Base URL for the ping" },
 ]

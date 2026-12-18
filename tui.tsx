@@ -9,6 +9,7 @@ import { createDashData } from "./dashdata.ts"
 import { mountSnow } from "./snow.tsx"
 import { mountSnowman } from "./snowman.tsx"
 import { createSettings, mountSettingsCommands } from "./settings.tsx"
+import { mountPet } from "./pet.tsx"
 
 export default Plugin.define({
   id: "rice",
@@ -22,6 +23,7 @@ export default Plugin.define({
     const dash = createDashData(context)
     cleanups.push(mountSidebar(context, dash, settings))
     mountSnowman(context, settings)
+    mountPet(context, settings)
     cleanups.push(mountStatus(context, settings))
     cleanups.push(mountAudio(context, settings))
     mountStats(context, dash)

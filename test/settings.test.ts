@@ -107,3 +107,13 @@ test("parseSetCommand understands menu, list, reset, edit and set", () => {
   const bad = parseSetCommand("lava on")
   assert.equal(bad.type, "error")
 })
+
+test("pet settings: which pet, its color and size", () => {
+  const pet = def("pet")
+  assert.equal(pet.kind, "choice")
+  assert.ok(pet.kind === "choice" && pet.choices.includes("off") && pet.choices.includes("dog") && pet.choices.includes("rubber-duck"))
+  assert.equal(resolveSetting(pet, {}, {}), "dog")
+  assert.deepEqual(parseValue(pet, "Fox", "dog"), { value: "fox" })
+  assert.equal(formatValue(def("petColor"), ""), "(first)")
+  assert.deepEqual(parseValue(def("petRows"), "6", 4), { value: 6 })
+})
