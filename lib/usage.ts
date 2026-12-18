@@ -90,6 +90,23 @@ export function budgetFill(b: UsageBudget): number {
   return Math.max(0, Math.min(1, b.spent / b.limit))
 }
 
+/** Whether the selected model is a zero-cost OpenCode model (free model, no paid Go quota). */
+export function isFreeOpencodeModel(
+  model: { providerID?: string; modelID?: string; id?: string } | undefined,
+  catalog?: ReadonlyArray<{ providerID?: string; id?: string; cost?: { input?: number; output?: number } }>,
+): boolean {
+  if (!model) return false
+  const provider = model.providerID ?? ""
+  if (provider !== "opencode" && provider !== "opencode-go") return false
+  const id = model.modelID ?? model.id ?? ""
+  if (!id) return false
+  const entry = catalog?.find((m) => m.providerID === provider && m.id === id)
+  const input = entry?.cost?.input
+  const output = entry?.cost?.output
+  if (num(input) && num(output)) return input === 0 && output === 0
+  return id.endsWith("-free") || id === "grok-code" || id === "big-pickle"
+}
+
 /** Compact time left until a limit resets: now, 12m, 4h or 2d. */
 export function formatReset(resetsAt: number, now: number): string {
   const ms = resetsAt - now

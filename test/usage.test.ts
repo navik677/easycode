@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { budgetFill, formatReset, parseUsageLimits, periodShare, periodUsage, sliderKnob, sliderSlots, topBudgets, usd, type UsageBudget } from "../lib/usage.ts"
+import { budgetFill, formatReset, isFreeOpencodeModel, parseUsageLimits, periodShare, periodUsage, sliderKnob, sliderSlots, topBudgets, usd, type UsageBudget } from "../lib/usage.ts"
 
 const meter = (percent: number, resetsAt = 1000) => ({ percent, limited: false, resetsAt })
 
@@ -96,4 +96,25 @@ test("periodUsage totals tokens, cost and calls, accepting a wrapped response", 
   assert.deepEqual(periodUsage({ data: stats }), { cost: 1.5, tokens: 1200, calls: 12 })
   assert.deepEqual(periodUsage({ prompts: 4 }), { cost: 0, tokens: 0, calls: 4 })
   assert.equal(periodUsage(null), undefined)
+})
+
+test("isFreeOpencodeModel detects zero-cost OpenCode models", () => {
+  const catalog = [
+    { providerID: "opencode", id: "deepseek-v4.1-flash-free", cost: { input: 0, output: 0 } },
+    { providerID: "opencode", id: "grok-code", cost: { input: 0, output: 0 } },
+    { providerID: "opencode", id: "gpt-5", cost: { input: 1.07, output: 8.5 } },
+    { providerID: "opencode-go", id: "subq-savant-1.4-free", cost: { input: 0, output: 0 } },
+    { providerID: "opencode-go", id: "glm-5.4", cost: { input: 1.4, output: 4.4 } },
+    { providerID: "strata", id: "local-model", cost: { input: 0, output: 0 } },
+  ]
+  assert.equal(isFreeOpencodeModel({ providerID: "opencode", modelID: "deepseek-v4.1-flash-free" }, catalog), true)
+  assert.equal(isFreeOpencodeModel({ providerID: "opencode", modelID: "grok-code" }, catalog), true)
+  assert.equal(isFreeOpencodeModel({ providerID: "opencode", modelID: "gpt-5" }, catalog), false)
+  assert.equal(isFreeOpencodeModel({ providerID: "opencode-go", modelID: "subq-savant-1.4-free" }, catalog), true)
+  assert.equal(isFreeOpencodeModel({ providerID: "opencode-go", modelID: "glm-5.4" }, catalog), false)
+  assert.equal(isFreeOpencodeModel({ providerID: "strata", modelID: "local-model" }, catalog), false)
+  assert.equal(isFreeOpencodeModel({ providerID: "opencode", modelID: "kimi-k2.5-free" }), true)
+  assert.equal(isFreeOpencodeModel({ providerID: "opencode", modelID: "gpt-5" }), false)
+  assert.equal(isFreeOpencodeModel({ providerID: "opencode" }), false)
+  assert.equal(isFreeOpencodeModel(undefined, catalog), false)
 })

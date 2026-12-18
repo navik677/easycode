@@ -24,7 +24,7 @@ export type OpencodeStats = {
   month?: PeriodUsage
   fetched: number
 }
-export type UsageLimitsState = { info?: UsageLimits | null; error?: string; fetched: number }
+export type UsageLimitsState = { info?: UsageLimits | null; error?: string; fetched: number; pending?: boolean }
 
 function gh(args: string[]): Promise<string> {
   return new Promise((resolve, reject) =>
@@ -105,10 +105,16 @@ export function createDashData(context: Plugin.Context) {
 
   const refreshLimits = () => {
     if (Date.now() - limits.fetched < OC_TTL_MS) return
-    setLimits((d) => void (d.fetched = Date.now()))
+    setLimits((d) => {
+      d.fetched = Date.now()
+      d.pending = true
+    })
     const usage = (context.client as any).experimental?.usage
     if (typeof usage?.limits !== "function") {
-      setLimits((d) => void (d.error = "not supported by this opencode"))
+      setLimits((d) => {
+        d.error = "not supported by this opencode"
+        d.pending = false
+      })
       return
     }
     const location = (context as any).location ?? context.data.location.default()
@@ -118,12 +124,14 @@ export function createDashData(context: Plugin.Context) {
         setLimits((d) => {
           d.info = info
           d.error = undefined
+          d.pending = false
         })
       })
       .catch((error: unknown) => {
         setLimits((d) => {
           d.info = undefined
           d.error = error instanceof Error ? error.message : String(error)
+          d.pending = false
         })
       })
   }

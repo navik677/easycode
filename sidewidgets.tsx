@@ -6,6 +6,7 @@ import { compact, sparkBar } from "./lib/stats.ts"
 import {
   budgetFill,
   formatReset,
+  isFreeOpencodeModel,
   periodShare,
   sliderKnob,
   sliderSlots,
@@ -130,6 +131,27 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData }) 
     )
   }
 
+  const freeOpencode = createMemo(() => {
+    const ctx = props.context as any
+    const current = ctx.model?.current?.()
+    if (!current) return false
+    const location = ctx.data?.location?.default?.()
+    const catalog = location !== undefined ? ctx.data?.location?.model?.list?.(location) : undefined
+    return isFreeOpencodeModel(current, catalog)
+  })
+  const limitsFallback = () => {
+    if (limits.pending || !limits.fetched) return <text fg={theme.text.muted}>loading…</text>
+    if (limits.error) return <text fg={theme.text.muted}>{`limits: ${limits.error}`}</text>
+    if (freeOpencode())
+      return (
+        <text wrapMode="none">
+          <span style={{ fg: PALETTE[2] }}>free Go model</span>
+          <span style={{ fg: theme.text.muted }}>{" · no paid limits"}</span>
+        </text>
+      )
+    return <text fg={theme.text.muted}>no Console workspace linked</text>
+  }
+
   const heat = createMemo(() => (github.calendar ? heatmap(github.calendar.days, inner() - 1) : []))
   const ghStreak = createMemo(() => (github.calendar ? streak(github.calendar.days, new Date().toISOString().slice(0, 10)) : 0))
 
@@ -187,7 +209,7 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData }) 
       </text>
       <box height={1} />
       {title("limits", PALETTE[2])}
-      <Show when={limits.info} fallback={<text fg={theme.text.muted}>{limits.error ? `limits: ${limits.error}` : limits.fetched ? "not signed in to Console" : "loading…"}</text>}>
+      <Show when={limits.info} fallback={limitsFallback()}>
         {(info) => (
           <>
             <Show when={info().go}>

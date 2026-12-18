@@ -6,7 +6,7 @@ never delete files without asking. Read `README.md` first: it describes every fe
 
 ## State
 
-- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 107/107 pass.
+- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 108/108 pass.
 - Working tree clean after the final commits.
 - opencode here is **v2.6.4** (the API docs and OpenAPI schema were taken from this binary).
 - No code edits pending. Pet and sidebar usage tasks are done and verified in tmux.
@@ -14,6 +14,25 @@ never delete files without asking. Read `README.md` first: it describes every fe
   `anim=off`, `gif=~/Pictures/rin.gif`, `snowman=off`, `pet=off`, `petRows=2`, `sounds` override,
   `walTransparent` override, etc. The temporary `petColor` command override was cleared again.
   Do not run `/rice-set reset`.
+
+## Completed: accurate sidebar limits fallback for free Go models
+
+- `experimental.usage.limits` returns `{data: null}` without a Console-linked OAuth workspace, even
+  when using OpenCode Go free models (`providerID: "opencode"` / `"opencode-go"`, zero cost).
+  The old "not signed in to Console" copy wrongly implied Go was unused.
+- `lib/usage.ts`: added `isFreeOpencodeModel(model, catalog?)` — true only for provider `opencode` or
+  `opencode-go` models whose catalog cost input/output are both 0 (or, without a catalog match,
+  ids ending `-free` plus `grok-code` and `big-pickle`). Tested in `test/usage.test.ts`.
+- `dashdata.ts`: `UsageLimitsState` gained `pending`; set while the limits request is in flight and
+  cleared on resolve/reject/unsupported, so loading doesn't flash the fallback.
+- `sidewidgets.tsx`: limits fallback now reads the current selection via `context.model.current()`
+  and the location catalog; with no Console workspace it shows `free Go model · no paid limits`
+  (cyan label + muted suffix) for free OpenCode models, else `no Console workspace linked`.
+  Errors still show `limits: …` and in-flight requests show `loading…`.
+- Verified in tmux with the real state (`no Console workspace linked`, current model is Strata) and
+  temporarily forcing the free branch to check the `free Go model · no paid limits` row (reverted).
+- Live populated paid Go allowance still cannot be shown here: the stored `opencode-go` API key
+  gets 403 `EntitlementError` (`Go subscription has ended`) and no Console account is linked.
 
 ## Completed: vscode-pets pet in the sidebar footer
 
@@ -53,15 +72,16 @@ never delete files without asking. Read `README.md` first: it describes every fe
   - **limits**: Go rolling 5h / weekly / monthly meters and the fullest 2 Console budgets on cube
     sliders: each slot is a 2-column pseudo-3D cube (bright top half, split base/dark side faces)
     with a white knob cube at the value and dark half-block sockets for the rest of the track; shows
-    percent, limit alarm red and reset countdown, or "not signed in to Console" when the API returns
-    `data: null`, or per-endpoint error text if the request fails.
+    percent, limit alarm red and reset countdown, or per-endpoint error text if the request fails.
+    When the API returns `data: null` the fallback copy is now the accurate free/No-Console wording
+    described in the section above.
   - **api**: today and this month cost, token total and requests from session stats, each under a
     full-width cube slider (today's fill is today's share of the month; month is full).
   - `lib/usage.ts`: `sliderSlots` (2-column cubes with 1-column gaps, min 3), `sliderKnob` (clamped
     fill to cube index) and `periodShare` (tokens, then calls), all unit-tested.
   - timer refreshes countdowns and data every 30 seconds (data cached 60 seconds).
 - `lib/settings.ts`: `sidebarWidgets` description now "GitHub, sessions, limits, API spend".
-- Verified in tmux: sidebar shows `limits` → "not signed in to Console" and `api` cube sliders plus
+- Verified in tmux: sidebar shows `limits` → the no-Console fallback and `api` cube sliders plus
   today/month real stats (`$… · N tok · N req`), no hardware. Populated Go/budget cube rows were
   checked visually with temporary fake limits data and reverted; on this machine `/api/experimental/
   usage/limits` returns `{"data":null}` because no Console workspace is linked. Hardware stays on `/dash`.
