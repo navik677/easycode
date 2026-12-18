@@ -2,12 +2,12 @@ import type { Plugin } from "@opencode/plugin/tui"
 import { useTerminalDimensions } from "@opentui/solid"
 import { createMemo, createResource, createSignal, For, onCleanup, Show } from "solid-js"
 import { gradient, PALETTE } from "./lib/color.ts"
-import { BANNER } from "./lib/quotes.ts"
 import { histogramRows, sessionsPerDay, sparkBar, topTools } from "./lib/stats.ts"
 
 const DAYS = 14
 const CHART_HEIGHT = 6
 const COL_WIDTH = 3
+const TITLE = "━━━  opencode · stats  ━━━"
 
 type Route = ReturnType<Plugin.Context["ui"]["router"]["current"]>
 
@@ -44,22 +44,18 @@ function StatsPage(props: { context: Plugin.Context; sessionID?: string; onClose
   const tools = createMemo(() => topTools(messages(), 6))
   const toolMax = createMemo(() => Math.max(1, ...tools().map((t) => t.count)))
 
-  const bannerWidth = Math.max(...BANNER.map((l) => [...l].length))
+  const titleColors = createMemo(() => gradient(PALETTE, TITLE.length, phase()))
   const chartColors = createMemo(() => gradient(PALETTE, DAYS, phase()))
   const heading = (text: string) => <text fg={PALETTE[1]}><b>{text}</b></text>
   const muted = (text: string) => <span style={{ fg: theme.text.muted }}>{text}</span>
 
   return (
     <box width={dimensions().width} height={dimensions().height} backgroundColor={theme.background.base} alignItems="center" paddingTop={1}>
-      <For each={BANNER}>
-        {(line, row) => (
-          <text>
-            <For each={[...line]}>
-              {(ch, col) => <span style={{ fg: gradient(PALETTE, bannerWidth, phase() + row() * 0.04)[col()] }}>{ch}</span>}
-            </For>
-          </text>
-        )}
-      </For>
+      <text>
+        <b>
+          <For each={[...TITLE]}>{(ch, i) => <span style={{ fg: titleColors()[i()] }}>{ch}</span>}</For>
+        </b>
+      </text>
       <box height={1} />
       <box width={Math.min(72, dimensions().width - 4)} gap={1}>
         <box>

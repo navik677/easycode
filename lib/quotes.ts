@@ -1,10 +1,3 @@
-export const BANNER = [
-  "━━━━━━━━━━━━━━━━━━━  ✦  ━━━━━━━━━━━━━━━━━━━",
-  "      █▀▀▄ ▀█▀ █▀▀▀ █▀▀▀ █▀▀▄  ▄▀",
-  "      █▄▄▀  █  █    █▀▀  █  █ ▄▀ ",
-  "      ▀  ▀ ▀▀▀ ▀▀▀▀ ▀▀▀▀ ▀▀▀  ▀  ",
-]
-
 export const QUOTES = [
   "works on my machine™ (the machine is in another room)",
   "it compiles. ship it.",

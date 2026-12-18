@@ -4,11 +4,13 @@ import { mountSidebar } from "./sidebar.tsx"
 import { mountStatus } from "./status.tsx"
 import { mountAudio } from "./audio.ts"
 import { mountStats } from "./stats.tsx"
+import { mountWalSync } from "./walsync.ts"
 
 export default Plugin.define({
   id: "rice",
   setup(context) {
     const cleanups: Array<() => void> = []
+    cleanups.push(mountWalSync(context))
     mountBanner(context)
     cleanups.push(mountSidebar(context))
     cleanups.push(mountStatus(context))
