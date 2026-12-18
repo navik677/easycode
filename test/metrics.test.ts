@@ -32,7 +32,7 @@ test("contextFill is undefined when limit unknown", () => {
 })
 
 test("bar draws filled and empty cells", () => {
-  assert.equal(bar(0.5, 10), "█████░░░░░")
+  assert.equal(bar(0.5, 10), "━━━━━─────")
 })
 
 test("bar clamps width to at least 4", () => {

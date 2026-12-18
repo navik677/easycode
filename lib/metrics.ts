@@ -21,7 +21,7 @@ export function contextFill(tokens: number, limit?: number): number | undefined 
 export function bar(fill: number, width: number): string {
   const w = Math.max(4, Math.floor(width))
   const full = Math.round(Math.max(0, Math.min(1, fill)) * w)
-  return "█".repeat(full) + "░".repeat(w - full)
+  return "━".repeat(full) + "─".repeat(w - full)
 }
 
 export function pingLabel(ms?: number): string {
