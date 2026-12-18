@@ -47,11 +47,12 @@ It is a local plugin: opencode finds it in `~/.config/opencode/plugins/rice/` an
   - **github**: contribution heatmap, yearly total, streak, the 2 latest commits;
   - **opencode**: sessions over 14 days, today, streak, sessions, prompts, tokens;
   - **limits**: OpenCode Go rolling 5h / weekly / monthly usage and the fullest Console budgets on
-    3D cube sliders with reset countdowns. When no Console workspace is linked, free OpenCode Go
-    models show `free Go model · free-tier limit`; other models show `no Console workspace linked`.
-    If the last reply hit a limit (`provider.free-limit`, `provider.go-limit`, `provider.budget-limit`),
-    a red `free limit reached · resets in 2h` line is shown above the meters instead, using the
-    error's `retryAfterMs` for the countdown;
+    3D cube sliders with reset countdowns. Without a linked Console workspace the fallback names the
+    situation: `free Go model · free-tier limit` for a free OpenCode model, or
+    `no Console limits · <Provider>` for any other model. If a reply hit a limit
+    (`provider.free-limit`, `provider.go-limit`, `provider.budget-limit`), a red
+    `free limit reached · resets in 2h` line is shown instead, using the error's `retryAfterMs` for
+    the countdown; it stays (and ticks down) even after switching to another model until it resets;
   - **api**: today's and this month's API cost, tokens and calls, with a cube slider under each period
     showing today's share of the month.
 - At the bottom: a waving, blinking snowman with a little snowfall, and a vscode-pets pet that walks,
@@ -255,7 +256,7 @@ stale when GitHub is unreachable. Nothing from the pet sets is distributed with 
 | GIF says `converting gif…` for a long time | Big GIFs take a few seconds the first time; after that the cache is used. |
 | GIF shows an error | Check the path (`/rice-set gif …`) and that `ffmpeg` is installed. |
 | `gh:` error in the widgets | Run `gh auth login`. |
-| Limits shows "no Console workspace linked" or "free Go model · free-tier limit" | This location has no linked opencode Console workspace (an API-key / free-model setup). Free OpenCode Go models still have a free-tier rate limit that only appears as a `provider.free-limit` error once hit; the sidebar then shows `free limit reached · resets in …`. `api` still shows local session totals. |
+| Limits shows "no Console limits · …" or "free Go model · free-tier limit" | This location has no linked opencode Console workspace (an API-key / free-model setup), and no usage-limit API is exposed for that provider. Free OpenCode Go models still have a free-tier rate limit that only appears as a `provider.free-limit` error once hit; the sidebar then shows `free limit reached · resets in …` and keeps it until it resets. `api` still shows local session totals. |
 | Pet stays on "fetching …" or shows an error | Check network access to GitHub and that `ffmpeg` and `ffprobe` are installed. Cached sprites live in `~/.cache/opencode-rice/pets`. |
 | No temperatures | Install lm_sensors (`sensors -j` must work). |
 | GPU or battery missing | The paths are for an Intel GPU (`/sys/class/drm/card1`) and `BAT1`. Other machines may need them changed in `dashdata.ts`. |

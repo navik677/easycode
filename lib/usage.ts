@@ -146,6 +146,21 @@ export function limitAlertLabel(kind: LimitAlert["kind"]): string {
   }
 }
 
+/**
+ * The newest still-active limit alert from assistant errors, oldest first.
+ * An alert with a reset time stays visible after switching models until it resets;
+ * an alert without one only counts while it is the newest reply.
+ */
+export function activeLimitAlert(errors: readonly unknown[], now: number): LimitAlert | undefined {
+  for (let i = errors.length - 1; i >= 0; i--) {
+    const alert = limitAlert(errors[i], now)
+    if (!alert) continue
+    if (alert.resetsAt !== undefined) return alert.resetsAt > now ? alert : undefined
+    return i === errors.length - 1 ? alert : undefined
+  }
+  return undefined
+}
+
 /** Compact time left until a limit resets: now, 12m, 4h or 2d. */
 export function formatReset(resetsAt: number, now: number): string {
   const ms = resetsAt - now

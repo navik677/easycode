@@ -6,7 +6,7 @@ never delete files without asking. Read `README.md` first: it describes every fe
 
 ## State
 
-- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 111/111 pass.
+- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 112/112 pass.
 - Working tree clean after the final commits.
 - opencode here is **v2.6.4** (the API docs and OpenAPI schema were taken from this binary).
 - No code edits pending. Pet and sidebar usage tasks are done and verified in tmux.
@@ -26,13 +26,21 @@ never delete files without asking. Read `README.md` first: it describes every fe
   `provider.go-limit`, `provider.go-access`, `provider.budget-limit`, `provider.model-budget-limit`).
   `experimental.usage.limits` stays `{data:null}` in this setup, so the error is the only signal.
 - `lib/usage.ts`: `isFreeOpencodeModel` now accepts the runtime catalog cost array; added
-  `limitAlert(error, now)` (kind + message + `resetsAt = now + retryAfterMs`) and `limitAlertLabel`.
+  `limitAlert(error, now)` (kind + message + `resetsAt = now + retryAfterMs`), `limitAlertLabel` and
+  `activeLimitAlert(errors, now)` (newest still-active alert; an alert with a reset time survives a
+  model switch until it resets, one without a reset time only counts while it is the newest reply).
   Tested in `test/usage.test.ts`.
-- `sidewidgets.tsx`: `limitHit` memo reads the newest assistant message's `error`; when set, the
-  limits section shows a red `free limit reached · resets in 2h` line (fallback line suppressed).
-  Otherwise the free Go fallback is `free Go model · free-tier limit`.
-- Verified in tmux: forced-alert render (`free limit reached · resets in 2h`) and forced free-model
-  render (`free Go model · free-tier limit`), both reverted; real state renders without errors.
+- `sidewidgets.tsx`: `limitHit` maps the session's assistant errors through `activeLimitAlert`; when
+  set, the limits section shows a red `free limit reached · resets in 2h` line (fallback suppressed).
+  Otherwise free Go models show `free Go model · free-tier limit`, and other models show
+  `no Console limits · <Provider>` using `location.provider.list()` for the display name.
+- Verified in tmux: forced-alert render (`free limit reached · resets in 35m`), forced provider render
+  (`no Console limits · Claude Agent`) and the free-model render, all reverted; real state renders
+  without plugin errors.
+- Reference: the built-in TUI limits dialog (`usage.show`) uses the same idea — its store
+  `data.location.usage.limits(loc)` / `.sync(loc)` / `.invalidate(loc)` distinguishes `undefined`
+  (loading) from `null` (not signed in), and it renders "No limits apply to <model>." / "Sign in to
+  OpenCode Console with /connect …". Its per-model budget helper ignores models whose cost input is 0.
 
 ## Completed: accurate sidebar limits fallback for free Go models
 

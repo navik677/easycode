@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { budgetFill, formatReset, isFreeOpencodeModel, limitAlert, limitAlertLabel, parseUsageLimits, periodShare, periodUsage, sliderKnob, sliderSlots, topBudgets, usd, type UsageBudget } from "../lib/usage.ts"
+import { activeLimitAlert, budgetFill, formatReset, isFreeOpencodeModel, limitAlert, limitAlertLabel, parseUsageLimits, periodShare, periodUsage, sliderKnob, sliderSlots, topBudgets, usd, type UsageBudget } from "../lib/usage.ts"
 
 const meter = (percent: number, resetsAt = 1000) => ({ percent, limited: false, resetsAt })
 
@@ -154,4 +154,21 @@ test("limitAlertLabel names each kind", () => {
   assert.equal(limitAlertLabel("go"), "Go limit reached")
   assert.equal(limitAlertLabel("budget"), "budget limit reached")
   assert.equal(limitAlertLabel("other"), "limit reached")
+})
+
+test("activeLimitAlert keeps a live limit after switching models", () => {
+  const now = 1_000_000
+  const free = { type: "provider.free-limit", message: "used", retryAfterMs: 3_600_000 }
+  const clean = undefined
+  const expired = { type: "provider.free-limit", message: "used", retryAfterMs: -1 }
+  // live alert, then a clean reply from another model: still shown until it resets
+  assert.equal(activeLimitAlert([free, clean], now)?.kind, "free")
+  assert.equal(activeLimitAlert([free], now)?.kind, "free")
+  // expired alert is dropped
+  assert.equal(activeLimitAlert([expired, clean], now), undefined)
+  // an alert without a reset time counts only while it is the newest reply
+  assert.equal(activeLimitAlert([{ type: "provider.free-limit", message: "x" }, clean], now), undefined)
+  assert.equal(activeLimitAlert([clean, { type: "provider.free-limit", message: "x" }], now)?.kind, "free")
+  assert.equal(activeLimitAlert([], now), undefined)
+  assert.equal(activeLimitAlert([clean, { type: "network" }], now), undefined)
 })

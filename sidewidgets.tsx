@@ -7,8 +7,8 @@ import {
   budgetFill,
   formatReset,
   isFreeOpencodeModel,
-  limitAlert,
   limitAlertLabel,
+  activeLimitAlert,
   periodShare,
   sliderKnob,
   sliderSlots,
@@ -133,23 +133,28 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData; se
     )
   }
 
+  const currentModel = createMemo(() => {
+    const ctx = props.context as any
+    return props.sessionID ? ctx.data.session.get(props.sessionID)?.model : undefined
+  })
   const freeOpencode = createMemo(() => {
     const ctx = props.context as any
-    const current = ctx.data.session.get(props.sessionID)?.model
+    const current = currentModel()
     if (!current) return false
-    const location = ctx.data.location.default()
-    const catalog = ctx.data.location.model.list(location)
-    return isFreeOpencodeModel(current, catalog)
+    return isFreeOpencodeModel(current, ctx.data.location.model.list(ctx.data.location.default()))
+  })
+  const providerLabel = createMemo(() => {
+    const ctx = props.context as any
+    const id = currentModel()?.providerID
+    if (!id) return undefined
+    const providers = ctx.data.location.provider.list(ctx.data.location.default())
+    return providers?.find((p: { id: string }) => p.id === id)?.name ?? id
   })
   const limitHit = createMemo(() => {
     const ctx = props.context as any
     const messages = props.sessionID ? ctx.data.session.message.list(props.sessionID) : []
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const m = messages[i]
-      if (m?.type !== "assistant") continue
-      return limitAlert(m.error, now())
-    }
-    return undefined
+    const errors = messages.filter((m: { type?: string }) => m?.type === "assistant").map((m: { error?: unknown }) => m.error)
+    return activeLimitAlert(errors, now())
   })
   const limitsFallback = () => {
     if (limits.pending || !limits.fetched) return <text fg={theme.text.muted}>loading…</text>
@@ -162,7 +167,8 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData; se
           <span style={{ fg: theme.text.muted }}>{" · free-tier limit"}</span>
         </text>
       )
-    return <text fg={theme.text.muted}>no Console workspace linked</text>
+    const name = providerLabel()
+    return <text fg={theme.text.muted}>{"no Console limits" + (name ? " · " + name : "")}</text>
   }
 
   const heat = createMemo(() => (github.calendar ? heatmap(github.calendar.days, inner() - 1) : []))
