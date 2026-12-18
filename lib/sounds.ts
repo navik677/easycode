@@ -1,7 +1,5 @@
 export type SoundName = "done" | "error" | "permission"
 
-export const LONG_RUN_MS = 30_000
-
 const SOUNDS: Record<string, SoundName> = {
   "session.execution.succeeded": "done",
   "session.execution.failed": "error",
@@ -12,6 +10,12 @@ export function soundFor(eventType: string): SoundName | undefined {
   return SOUNDS[eventType]
 }
 
-export function isLongRun(startedAt: number | undefined, now: number): boolean {
-  return startedAt !== undefined && now - startedAt > LONG_RUN_MS
+/** A root's `execution.succeeded` fires while subagents still run (their reports wake it again). */
+export function hasRunningChild(
+  sessionID: string,
+  family: readonly string[],
+  parentOf: (id: string) => string | undefined,
+  statusOf: (id: string) => string,
+): boolean {
+  return family.some((id) => id !== sessionID && parentOf(id) === sessionID && statusOf(id) === "running")
 }

@@ -16,6 +16,7 @@ const fs = require("fs");
 const [file, w, h, fps, out] = process.argv.slice(1);
 const buf = fs.readFileSync(file), size = w * h * 3, frames = [];
 for (let o = 0; o + size <= buf.length; o += size) frames.push(buf.subarray(o, o + size).toString("base64"));
-fs.writeFileSync(out, JSON.stringify({ width: +w, height: +h, delay: Math.round(1000 / fps), frames }));
+fs.writeFileSync(out + ".tmp", JSON.stringify({ width: +w, height: +h, delay: Math.round(1000 / fps), frames }));
+fs.renameSync(out + ".tmp", out);
 console.log(`${frames.length} frames ${w}x${h}px -> ${out}`);
 ' "$tmp" "$cols" "$px_h" "$fps" "$out"

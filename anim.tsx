@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { createSignal, For, Match, onCleanup, Switch } from "solid-js"
+import { createSignal, Index, Match, onCleanup, Switch } from "solid-js"
 import { PALETTE } from "./lib/color.ts"
 import { toHalfBlocks, type Cell, type FrameFile } from "./lib/frames.ts"
 import { createPipes, stepPipes, type Pipes } from "./lib/pipes.ts"
@@ -46,13 +46,13 @@ function PipesView(props: { width: number }) {
   onCleanup(() => clearInterval(timer))
 
   return (
-    <For each={rows()}>
+    <Index each={rows()}>
       {(row) => (
-        <text>
-          <For each={row}>{(run) => (run.fg ? <span style={{ fg: run.fg }}>{run.text}</span> : run.text)}</For>
+        <text wrapMode="none">
+          <Index each={row()}>{(run) => <span style={{ fg: run().fg || undefined }}>{run().text}</span>}</Index>
         </text>
       )}
-    </For>
+    </Index>
   )
 }
 
@@ -92,7 +92,12 @@ function convert(input: string, cols: number, rows: number, fps: number, out: st
 
 /** Frames for the configured GIF (converted once, cached by file+settings) or the bundled demo. */
 function loadGif(options: GifOptions): Promise<Gif> {
-  if (!options.gif) return Promise.resolve().then(() => decode(DEMO))
+  if (options.gif !== undefined && typeof options.gif !== "string") return Promise.reject(new Error("option gif must be a path string"))
+  if (!options.gif) {
+    const demo = loaded.get("demo") ?? Promise.resolve().then(() => decode(DEMO))
+    loaded.set("demo", demo)
+    return demo
+  }
   const file = path.resolve(expandHome(options.gif, os.homedir()))
   const cols = options.gifCols ?? 36
   const rows = options.gifRows ?? 10
@@ -107,7 +112,9 @@ function loadGif(options: GifOptions): Promise<Gif> {
       mkdirSync(CACHE_DIR, { recursive: true })
       await convert(file, cols, rows, fps, out)
     }
-    return decode(out)
+    const gif = decode(out)
+    if (gif.frames.length === 0) throw new Error("no frames in " + path.basename(file))
+    return gif
   })()
   loaded.set(key, task)
   task.catch(() => loaded.delete(key))
@@ -118,14 +125,21 @@ function GifView(props: { context: Plugin.Context; options: GifOptions }) {
   const [state, setState] = createSignal<GifState>({ status: "loading" })
   const [index, setIndex] = createSignal(0)
   let timer: ReturnType<typeof setInterval> | undefined
+  let disposed = false
   loadGif(props.options).then(
     (gif) => {
+      if (disposed) return
       setState({ status: "ready", gif })
       timer = setInterval(() => setIndex((i) => (i + 1) % gif.frames.length), gif.delay)
     },
-    (error: unknown) => setState({ status: "error", message: error instanceof Error ? error.message : String(error) }),
+    (error: unknown) => {
+      if (!disposed) setState({ status: "error", message: error instanceof Error ? error.message : String(error) })
+    },
   )
-  onCleanup(() => timer && clearInterval(timer))
+  onCleanup(() => {
+    disposed = true
+    if (timer) clearInterval(timer)
+  })
   const muted = props.context.theme.text.muted
   return (
     <Switch>
@@ -138,13 +152,13 @@ function GifView(props: { context: Plugin.Context; options: GifOptions }) {
         </text>
       </Match>
       <Match when={state().status === "ready"}>
-        <For each={(state() as { gif: Gif }).gif.frames[index()]}>
+        <Index each={(state() as { gif: Gif }).gif.frames[index()]}>
           {(row) => (
-            <text>
-              <For each={row}>{(cell) => <span style={{ fg: cell.fg, bg: cell.bg }}>▀</span>}</For>
+            <text wrapMode="none">
+              <Index each={row()}>{(cell) => <span style={{ fg: cell().fg, bg: cell().bg }}>▀</span>}</Index>
             </text>
           )}
-        </For>
+        </Index>
       </Match>
     </Switch>
   )

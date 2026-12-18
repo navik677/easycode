@@ -43,3 +43,10 @@ test("pingLabel shows offline or ms", () => {
   assert.equal(pingLabel(undefined), "offline")
   assert.equal(pingLabel(12.4), "12 ms")
 })
+
+test("tokensPerSecond ignores tool time after streaming ends", () => {
+  assert.equal(
+    tokensPerSecond({ time: { firstToken: 0, streamed: 1000, completed: 41000 }, tokens: { output: 300, reasoning: 0 } }),
+    300,
+  )
+})

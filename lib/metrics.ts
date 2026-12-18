@@ -1,13 +1,14 @@
 export interface TimedReply {
-  readonly time: { readonly firstToken?: number; readonly completed?: number }
+  readonly time: { readonly firstToken?: number; readonly streamed?: number; readonly completed?: number }
   readonly tokens?: { readonly output: number; readonly reasoning: number }
 }
 
-/** Generation speed of one assistant reply, from first token to completion. */
+/** Generation speed of one assistant step: first token to end of streaming (tool run time excluded). */
 export function tokensPerSecond(m: TimedReply): number | undefined {
-  const { firstToken, completed } = m.time
-  if (firstToken === undefined || completed === undefined) return undefined
-  const seconds = (completed - firstToken) / 1000
+  const { firstToken } = m.time
+  const end = m.time.streamed ?? m.time.completed
+  if (firstToken === undefined || end === undefined) return undefined
+  const seconds = (end - firstToken) / 1000
   const produced = (m.tokens?.output ?? 0) + (m.tokens?.reasoning ?? 0)
   if (seconds <= 0 || produced <= 0) return undefined
   return produced / seconds

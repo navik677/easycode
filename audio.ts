@@ -1,7 +1,7 @@
 import type { Plugin } from "@opencode/plugin/tui"
 import { spawn, spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
-import { isLongRun, soundFor, type SoundName } from "./lib/sounds.ts"
+import { hasRunningChild, soundFor, type SoundName } from "./lib/sounds.ts"
 
 const VOLUME = "0.6"
 
@@ -26,39 +26,22 @@ function isMine(context: Plugin.Context, root: string): boolean {
   return context.ui.tabs.enabled() && context.ui.tabs.list().some((tab) => tab.sessionID === root)
 }
 
+/** Chiptune sounds for done / error / permission. Desktop notifications are the host's job (attention.notifications). */
 export function mountAudio(context: Plugin.Context): () => void {
-  const enabled = context.options.sounds !== false && hasPlayer()
-  const started = new Map<string, number>()
-
-  return context.data.listen(({ details }) => {
+  if (context.options.sounds === false || !hasPlayer()) return () => {}
+  const data = context.data
+  return data.listen(({ details }) => {
     const sessionID = (details as { data?: { sessionID?: string } }).data?.sessionID
-    if (!sessionID) return
-    const root = context.data.session.root(sessionID)
-    const isRoot = root === sessionID
+    const sound = soundFor(details.type)
+    if (!sessionID || !sound) return
+    const root = data.session.root(sessionID)
     // Every TUI on the shared service sees every event: only the TUI showing this session reacts.
     if (!isMine(context, root)) return
-
-    if (details.type === "session.execution.started" && isRoot && !started.has(sessionID)) {
-      started.set(sessionID, Date.now())
+    if (sound === "done") {
+      if (root !== sessionID) return
+      const running = hasRunningChild(sessionID, data.session.family(sessionID), (id) => data.session.get(id)?.parentID, (id) => data.session.status(id))
+      if (running) return
     }
-
-    const sound = soundFor(details.type)
-    // Subagents finish often; only the root session's "done" is worth a sound.
-    if (sound && enabled && (sound !== "done" || isRoot)) play(sound)
-
-    if (details.type === "session.execution.succeeded" && isRoot) {
-      const begin = started.get(sessionID)
-      started.delete(sessionID)
-      if (isLongRun(begin, Date.now())) {
-        const title = context.data.session.get(sessionID)?.title ?? "session"
-        const seconds = Math.round((Date.now() - begin!) / 1000)
-        void context.attention.notify({
-          title: "rice ✦ done",
-          message: `${title} — ${seconds}s`,
-          notification: { when: "blurred" },
-          sound: false,
-        })
-      }
-    }
+    play(sound)
   })
 }
