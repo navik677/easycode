@@ -5,6 +5,8 @@ import { bar, contextFill, pingLabel, tokensPerSecond } from "./lib/metrics.ts"
 import { ANIM_MODES, SidebarAnim, type AnimMode } from "./anim.tsx"
 import { SideWidgets } from "./sidewidgets.tsx"
 import type { DashData } from "./dashdata.ts"
+import type { Settings } from "./settings.tsx"
+import type { GifOptions } from "./anim.tsx"
 
 const DEFAULT_BASE_URL = "https://win.tail140dc5.ts.net:8443/v1"
 const PING_MS = 10_000
@@ -86,11 +88,12 @@ function Dash(props: { context: Plugin.Context; sessionID: string; ping: Ping })
   )
 }
 
-export function mountSidebar(context: Plugin.Context, dash: DashData): () => void {
-  const baseURL = String(context.options.strataURL ?? DEFAULT_BASE_URL).replace(/\/$/, "")
+export function mountSidebar(context: Plugin.Context, dash: DashData, settings: Settings): () => void {
   const [ping, setPing] = context.storage.memory<Ping>("ping", { initial: { checked: 0 } })
 
   const check = async () => {
+    if (!settings.get<boolean>("sidebarStats")) return
+    const baseURL = (settings.get<string>("strataURL") || DEFAULT_BASE_URL).replace(/\/$/, "")
     const started = performance.now()
     let ms: number | undefined
     try {
@@ -108,7 +111,25 @@ export function mountSidebar(context: Plugin.Context, dash: DashData): () => voi
   void check()
   const timer = setInterval(() => void check(), PING_MS)
 
-  const [anim, setAnim] = context.storage.store<{ mode: AnimMode }>("anim", { initial: { mode: context.options.gif ? "gif" : "pipes" } })
+  const mode = () => settings.get<AnimMode>("anim")
+  // Getters keep the GIF settings reactive inside the sidebar.
+  const gifOptions: GifOptions = {
+    get gif() {
+      return settings.get<string>("gif")
+    },
+    get gifCols() {
+      return settings.get<number>("gifCols")
+    },
+    get gifRows() {
+      return settings.get<number>("gifRows")
+    },
+    get gifFps() {
+      return settings.get<number>("gifFps")
+    },
+    get gifHires() {
+      return settings.get<boolean>("gifHires")
+    },
+  }
   // Commands must be registered from a mounted component; the app slot is always mounted.
   context.ui.slot({
     append: "app",
@@ -123,8 +144,8 @@ export function mountSidebar(context: Plugin.Context, dash: DashData): () => voi
             palette: true,
             slash: { name: "anim" },
             run: () => {
-              const next = ANIM_MODES[(ANIM_MODES.indexOf(anim.mode) + 1) % ANIM_MODES.length]
-              void setAnim((draft) => void (draft.mode = next))
+              const next = ANIM_MODES[(ANIM_MODES.indexOf(mode()) + 1) % ANIM_MODES.length]
+              void settings.set("anim", next)
               context.ui.toast.show({ message: `sidebar animation: ${next}`, variant: "info", duration: 1500 })
             },
           },
@@ -138,9 +159,11 @@ export function mountSidebar(context: Plugin.Context, dash: DashData): () => voi
     prepend: "sidebar.content",
     render: (input) => (
       <box>
-        <SidebarAnim context={context} mode={anim.mode} options={context.options} />
-        <Dash context={context} sessionID={input.sessionID} ping={ping} />
-        <Show when={context.options.sidebarWidgets !== false}>
+        <SidebarAnim context={context} mode={mode()} options={gifOptions} />
+        <Show when={settings.get("sidebarStats")}>
+          <Dash context={context} sessionID={input.sessionID} ping={ping} />
+        </Show>
+        <Show when={settings.get("sidebarWidgets")}>
           <SideWidgets context={context} dash={dash} />
         </Show>
       </box>

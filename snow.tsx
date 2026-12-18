@@ -1,3 +1,4 @@
+import type { Settings } from "./settings.tsx"
 import type { Plugin } from "@opencode/plugin/tui"
 import { RGBA, type OptimizedBuffer } from "@opentui/core"
 import { createEffect, createMemo, createSignal, Index, onCleanup, Show } from "solid-js"
@@ -14,8 +15,7 @@ type Cell = { x: number; y: number; char: string; layer: number }
  * Sparse ASCII snow on the home screen and in the chat. Flakes are ordinary text nodes; a post-process hook only *reads*
  * each composed frame to learn which cells hold text or panels, and flakes near those are hidden.
  */
-export function mountSnow(context: Plugin.Context): () => void {
-  if (context.options.snow === false) return () => {}
+export function mountSnow(context: Plugin.Context, settings: Settings): () => void {
   const renderer = context.renderer
   let size = { width: 0, height: 0 }
   // Cells with content in the last frame (our own flakes excluded).
@@ -49,10 +49,10 @@ export function mountSnow(context: Plugin.Context): () => void {
   context.ui.slot({
     append: "app",
     render() {
-      // Home always; the chat too unless `snowChat: false`.
+      // Home and chat each have their own switch.
       const home = createMemo(() => {
         const type = context.ui.router.current().type
-        return type === "home" || (type === "session" && context.options.snowChat !== false)
+        return (type === "home" && settings.get<boolean>("snow")) || (type === "session" && settings.get<boolean>("snowChat"))
       })
       const [cells, setCells] = createSignal<Cell[]>([])
       let flakes: Flake[] = []

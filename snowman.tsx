@@ -1,5 +1,6 @@
+import type { Settings } from "./settings.tsx"
 import type { Plugin } from "@opencode/plugin/tui"
-import { createSignal, Index, onCleanup } from "solid-js"
+import { createSignal, Index, onCleanup, Show } from "solid-js"
 import { createSnow, stepSnow, type Flake } from "./lib/snow.ts"
 import { SNOWMAN_HEIGHT, SNOWMAN_ROWS, snowmanLines } from "./lib/snowman.ts"
 import { PALETTE } from "./lib/color.ts"
@@ -68,10 +69,13 @@ function Snowman(props: { context: Plugin.Context }) {
   )
 }
 
-export function mountSnowman(context: Plugin.Context): void {
-  if (context.options.snowman === false) return
+export function mountSnowman(context: Plugin.Context, settings: Settings): void {
   context.ui.slot({
     prepend: "sidebar.footer",
-    render: () => <Snowman context={context} />,
+    render: () => (
+      <Show when={settings.get("snowman")}>
+        <Snowman context={context} />
+      </Show>
+    ),
   })
 }

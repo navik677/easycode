@@ -1,5 +1,6 @@
+import type { Settings } from "./settings.tsx"
 import type { Plugin } from "@opencode/plugin/tui"
-import { createSignal, onCleanup } from "solid-js"
+import { createSignal, onCleanup, Show } from "solid-js"
 import { pickQuote } from "./lib/quotes.ts"
 
 const TYPE_MS = 80
@@ -30,6 +31,13 @@ function Quote(props: { context: Plugin.Context }) {
   )
 }
 
-export function mountBanner(context: Plugin.Context): void {
-  context.ui.slot({ append: "home.footer.status", render: () => <Quote context={context} /> })
+export function mountBanner(context: Plugin.Context, settings: Settings): void {
+  context.ui.slot({
+    append: "home.footer.status",
+    render: () => (
+      <Show when={settings.get("quotes")}>
+        <Quote context={context} />
+      </Show>
+    ),
+  })
 }

@@ -1,3 +1,5 @@
+import { createEffect, createRoot } from "solid-js"
+import type { Settings } from "./settings.tsx"
 import type { Plugin } from "@opencode/plugin/tui"
 import { existsSync, readFileSync, watch, writeFileSync, renameSync, type FSWatcher } from "node:fs"
 import os from "node:os"
@@ -33,13 +35,20 @@ function writeIfChanged(content: string) {
 }
 
 /** Keeps theme/rice.json in sync with the wal scheme (pywal cache, else kitty wal-colors.conf). */
-export function mountWalSync(context: Plugin.Context): () => void {
-  const transparent = context.options.walTransparent !== false
+export function mountWalSync(context: Plugin.Context, settings: Settings): () => void {
+  let transparent = settings.get<boolean>("walTransparent")
   const sync = () => {
     const wal = readWal()
     writeIfChanged(wal ? JSON.stringify(walToTheme(wal, { transparent }), null, 2) + "\n" : readFileSync(NEON, "utf8"))
   }
-  sync()
+  // Regenerate when the setting changes (also from another TUI).
+  const disposeEffect = createRoot((dispose) => {
+    createEffect(() => {
+      transparent = settings.get<boolean>("walTransparent")
+      sync()
+    })
+    return dispose
+  })
 
   let timer: ReturnType<typeof setTimeout> | undefined
   const watchers: FSWatcher[] = []
@@ -57,6 +66,7 @@ export function mountWalSync(context: Plugin.Context): () => void {
     }
   }
   return () => {
+    disposeEffect()
     clearTimeout(timer)
     for (const w of watchers) w.close()
   }

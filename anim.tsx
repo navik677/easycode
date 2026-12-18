@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, statSync } from "node:
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { createSignal, Index, Match, onCleanup, Switch } from "solid-js"
+import { createSignal, Index, Match, onCleanup, Show, Switch } from "solid-js"
 import { PALETTE } from "./lib/color.ts"
 import { toHalfBlocks, type Cell, type FrameFile } from "./lib/frames.ts"
 import { createPipes, stepPipes, type Pipes } from "./lib/pipes.ts"
@@ -236,11 +236,29 @@ function VideoView(props: { context: Plugin.Context; options: GifOptions; rows: 
   )
 }
 
-export function SidebarAnim(props: { context: Plugin.Context; mode: AnimMode; options: GifOptions }) {
-  const [width, setWidth] = createSignal(0)
+function AnimBody(props: { context: Plugin.Context; mode: AnimMode; options: GifOptions; width: number }) {
   const [videoFailed, setVideoFailed] = createSignal(false)
   // Native video needs a configured GIF; the bundled demo only exists as half-block frames.
   const hires = () => props.options.gifHires !== false && typeof props.options.gif === "string" && !!props.options.gif && !videoFailed()
+  return (
+    <Switch>
+      <Match when={props.mode === "pipes" && props.width > 0}>
+        <PipesView width={props.width} />
+      </Match>
+      <Match when={props.mode === "gif" && hires()}>
+        <VideoView context={props.context} options={props.options} rows={props.options.gifRows ?? 10} onFail={() => setVideoFailed(true)} />
+      </Match>
+      <Match when={props.mode === "gif"}>
+        <GifView context={props.context} options={props.options} />
+      </Match>
+    </Switch>
+  )
+}
+
+export function SidebarAnim(props: { context: Plugin.Context; mode: AnimMode; options: GifOptions }) {
+  const [width, setWidth] = createSignal(0)
+  // GIF and video load once per mount: any change of mode or GIF settings remounts them.
+  const key = () => JSON.stringify([props.mode, props.options.gif, props.options.gifCols, props.options.gifRows, props.options.gifFps, props.options.gifHires])
   return (
     <box
       width="100%"
@@ -250,17 +268,9 @@ export function SidebarAnim(props: { context: Plugin.Context; mode: AnimMode; op
         setWidth(this.width)
       }}
     >
-      <Switch>
-        <Match when={props.mode === "pipes" && width() > 0}>
-          <PipesView width={width()} />
-        </Match>
-        <Match when={props.mode === "gif" && hires()}>
-          <VideoView context={props.context} options={props.options} rows={props.options.gifRows ?? 10} onFail={() => setVideoFailed(true)} />
-        </Match>
-        <Match when={props.mode === "gif"}>
-          <GifView context={props.context} options={props.options} />
-        </Match>
-      </Switch>
+      <Show when={key()} keyed>
+        {(_) => <AnimBody context={props.context} mode={props.mode} options={props.options} width={width()} />}
+      </Show>
     </box>
   )
 }

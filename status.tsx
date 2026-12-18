@@ -1,3 +1,4 @@
+import type { Settings } from "./settings.tsx"
 import type { Plugin } from "@opencode/plugin/tui"
 import { createSignal, onCleanup, Show } from "solid-js"
 import { PALETTE } from "./lib/color.ts"
@@ -38,7 +39,7 @@ function Status(props: { context: Plugin.Context; sessionID?: string; moods: Rec
   )
 }
 
-export function mountStatus(context: Plugin.Context): () => void {
+export function mountStatus(context: Plugin.Context, settings: Settings): () => void {
   const [moods, setMoods] = context.storage.memory<Record<string, Mood>>("moods", { initial: {} })
   const stop = context.data.listen(({ details }) => {
     const sessionID = (details as { data?: { sessionID?: string } }).data?.sessionID
@@ -49,7 +50,11 @@ export function mountStatus(context: Plugin.Context): () => void {
   })
   context.ui.slot({
     append: "prompt.footer.status",
-    render: (input) => <Status context={context} sessionID={input.sessionID} moods={moods} />,
+    render: (input) => (
+      <Show when={settings.get("status")}>
+        <Status context={context} sessionID={input.sessionID} moods={moods} />
+      </Show>
+    ),
   })
   return stop
 }

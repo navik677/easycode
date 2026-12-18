@@ -1,3 +1,4 @@
+import type { Settings } from "./settings.tsx"
 import type { Plugin } from "@opencode/plugin/tui"
 import { spawn, spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
@@ -27,13 +28,13 @@ function isMine(context: Plugin.Context, root: string): boolean {
 }
 
 /** Chiptune sounds for done / error / permission. Desktop notifications are the host's job (attention.notifications). */
-export function mountAudio(context: Plugin.Context): () => void {
-  if (context.options.sounds === false || !hasPlayer()) return () => {}
+export function mountAudio(context: Plugin.Context, settings: Settings): () => void {
+  if (!hasPlayer()) return () => {}
   const data = context.data
   return data.listen(({ details }) => {
     const sessionID = (details as { data?: { sessionID?: string } }).data?.sessionID
     const sound = soundFor(details.type)
-    if (!sessionID || !sound) return
+    if (!sessionID || !sound || !settings.get<boolean>("sounds")) return
     const root = data.session.root(sessionID)
     // Every TUI on the shared service sees every event: only the TUI showing this session reacts.
     if (!isMine(context, root)) return

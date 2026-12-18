@@ -35,6 +35,24 @@ Local TUI plugin, auto-discovered from `~/.config/opencode/plugins/rice/` and ho
 - `sounds: false` mutes the plugin's sounds.
 - `sidebarWidgets: false` hides the GitHub/opencode/hardware widgets in the sidebar.
 
+## Settings from inside opencode
+
+Every feature can be changed live, without restarting:
+
+| Command | What it does |
+|---|---|
+| `/rice-settings` (or palette → "Rice: settings") | Menu of all settings by section. Enter toggles on/off, picks from a list, or asks for a value; `ctrl+r` resets the highlighted one. `•` marks values set by a command. |
+| `/rice-set <name> <value>` | Set one value: `/rice-set snow off`, `/rice-set gif ~/Pictures/rin.gif`, `/rice-set gifRows 14`, `/rice-set anim pipes`. Names ignore case, `-` and `_`. Booleans take `on/off/toggle`, text takes `none` to clear. |
+| `/rice-set <name>` | Ask for that value (or toggle it). |
+| `/rice-set <name> default` | Forget the command value for one setting. |
+| `/rice-set list` | Show every value and which ones came from a command. |
+| `/rice-set reset` | Forget all command values. |
+| `/snow`, `/snowman`, `/mute`, `/anim` | Quick toggles: snow (home + chat), snowman, sounds, sidebar animation cycle. |
+
+Where a value comes from: a value set by a command wins; otherwise the plugin's `options` in `cli.json`; otherwise the default. Command values are stored by opencode (plugin storage), survive restarts and are shared by all open TUIs.
+
+Names: `snow`, `quotes`, `snowChat`, `status`, `sounds`, `anim` (pipes/gif/off), `gif`, `gifHires`, `gifRows`, `gifCols`, `gifFps`, `sidebarStats`, `sidebarWidgets`, `snowman`, `walTransparent`, `strataURL`. The same names work as `options` in `cli.json`.
+
 ## Dev
 - `npm test` — pure logic in `lib/` (Node 24, native TS).
 - `script/make-sounds.sh` — regenerate `sounds/*.wav`.
