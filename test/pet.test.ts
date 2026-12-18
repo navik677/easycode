@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { createPet, frameOf, parseCatalog, SPEED, stepPet, throwBall, type Action, type PetState } from "../lib/pet.ts"
+import { chooseColor, createPet, frameOf, parseCatalog, SPEED, stepPet, throwBall, type Action, type PetState } from "../lib/pet.ts"
 
 const ALL: Action[] = ["idle", "walk", "walk_fast", "run", "swipe", "lie", "with_ball"]
 const room = (over: Partial<{ width: number; petWidth: number; actions: Action[] }> = {}) => ({
@@ -73,6 +73,13 @@ test("a pet without a with_ball sprite swipes at the ball instead", () => {
 test("createPet starts inside the room", () => {
   const s = createPet(room(), Math.random)
   assert.ok(s.x >= 0 && s.x <= 32)
+})
+
+test("chooseColor falls back to the first color and flags an unknown one", () => {
+  assert.deepEqual(chooseColor(["red", "white"], "white"), { color: "white", invalid: false })
+  assert.deepEqual(chooseColor(["red", "white"], "purple"), { color: "red", invalid: true })
+  assert.deepEqual(chooseColor(["red", "white"], ""), { color: "red", invalid: false })
+  assert.deepEqual(chooseColor([], "white"), { color: "", invalid: true })
 })
 
 test("parseCatalog groups colors and the actions every color has", () => {

@@ -1,6 +1,6 @@
 import type { Plugin } from "@opencode/plugin/tui"
 import { createEffect, createMemo, createSignal, on, onCleanup, Show } from "solid-js"
-import { createPet, frameOf, stepPet, throwBall, type Action, type PetState, type Room } from "./lib/pet.ts"
+import { chooseColor, createPet, frameOf, stepPet, throwBall, type Action, type PetState, type Room } from "./lib/pet.ts"
 import { findSetting } from "./lib/settings.ts"
 import { loadCatalog, loadSprites, type Sprites } from "./pets.ts"
 import type { Settings } from "./settings.tsx"
@@ -23,8 +23,8 @@ function PetView(props: { context: Plugin.Context; pet: string; color: string; r
       const catalog = await loadCatalog()
       const entry = catalog[props.pet]
       if (!entry) throw new Error(`no pet "${props.pet}" upstream`)
-      const color = props.color && entry.colors.includes(props.color) ? props.color : entry.colors[0]
-      if (props.color && color !== props.color) props.context.ui.toast.show({ message: `${props.pet} colors: ${entry.colors.join(", ")}`, variant: "info", duration: 4000 })
+      const { color, invalid } = chooseColor(entry.colors, props.color)
+      if (invalid) props.context.ui.toast.show({ message: `${props.pet} colors: ${entry.colors.join(", ")}`, variant: "info", duration: 4000 })
       const loaded = await loadSprites(props.pet, color, entry.actions)
       if (!disposed) setSprites(loaded)
     } catch (e) {
@@ -121,9 +121,25 @@ export function mountPet(context: Plugin.Context, settings: Settings): void {
       return void setBalls((d) => void (d.n += 1))
     }
     if (petDef.kind !== "choice" || !petDef.choices.includes(name)) return toast(`unknown pet "${name}" — /pet to pick`, "error")
+    let picked = color ?? ""
+    let invalid = false
+    if (name !== "off" && color) {
+      const catalog = await loadCatalog().catch(() => undefined)
+      const entry = catalog?.[name]
+      if (entry) {
+        const choice = chooseColor(entry.colors, color)
+        picked = choice.color
+        invalid = choice.invalid
+        if (invalid) {
+          await settings.set("pet", name)
+          await settings.set("petColor", picked)
+          return toast(`${name} colors: ${entry.colors.join(", ")}; using ${picked}`, "info")
+        }
+      }
+    }
     await settings.set("pet", name)
-    await settings.set("petColor", color ?? "")
-    toast(name === "off" ? "pet: off" : `pet: ${name}${color ? ` (${color})` : ""}`)
+    await settings.set("petColor", picked)
+    toast(name === "off" ? "pet: off" : `pet: ${name}${picked ? ` (${picked})` : ""}`)
   }
 
   context.ui.slot({

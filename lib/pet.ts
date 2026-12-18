@@ -105,6 +105,12 @@ export function frameOf(s: PetState, frames: number): number {
   return frames > 0 ? s.tick % frames : 0
 }
 
+/** The color to draw, and whether the requested one was unknown (then the first color is used). */
+export function chooseColor(colors: readonly string[], wanted: string): { color: string; invalid: boolean } {
+  const color = wanted && colors.includes(wanted) ? wanted : (colors[0] ?? "")
+  return { color, invalid: Boolean(wanted && !colors.includes(wanted)) }
+}
+
 export type Catalog = Record<string, { colors: string[]; actions: Action[] }>
 
 const SPRITE = new RegExp(`^media/([^/]+)/(.+)_(${[...ACTIONS].sort((a, b) => b.length - a.length).join("|")})_8fps\\.gif$`)
