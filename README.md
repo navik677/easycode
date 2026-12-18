@@ -46,9 +46,11 @@ It is a local plugin: opencode finds it in `~/.config/opencode/plugins/rice/` an
 - Widgets:
   - **github**: contribution heatmap, yearly total, streak, the 2 latest commits;
   - **opencode**: sessions over 14 days, today, streak, sessions, prompts, tokens;
-  - **limits**: OpenCode Go rolling 5h / weekly / monthly usage and the fullest Console budgets, with
-    reset countdowns. When no Console workspace is linked, it says "not signed in to Console";
-  - **api**: today's and this month's API cost, tokens and calls.
+  - **limits**: OpenCode Go rolling 5h / weekly / monthly usage and the fullest Console budgets on
+    3D cube sliders with reset countdowns. When no Console workspace is linked, it says "not signed in
+    to Console";
+  - **api**: today's and this month's API cost, tokens and calls, with a cube slider under each period
+    showing today's share of the month.
 - At the bottom: a waving, blinking snowman with a little snowfall, and a vscode-pets pet that walks,
   idles and chases a thrown ball (dog by default; `/pet off` hides it).
 

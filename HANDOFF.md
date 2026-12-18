@@ -6,7 +6,7 @@ never delete files without asking. Read `README.md` first: it describes every fe
 
 ## State
 
-- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 104/104 pass.
+- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 107/107 pass.
 - Working tree clean after the final commits.
 - opencode here is **v2.6.4** (the API docs and OpenAPI schema were taken from this binary).
 - No code edits pending. Pet and sidebar usage tasks are done and verified in tmux.
@@ -50,16 +50,21 @@ never delete files without asking. Read `README.md` first: it describes every fe
   and fetches today, month and year session stats with the local timezone; all shared with `/dash`.
   Hardware hooks remain for the `/dash` page only.
 - `sidewidgets.tsx`: removed the hardware rows from the sidebar and added:
-  - **limits**: Go rolling 5h / weekly / monthly meters with bar, percent, limit color and reset
-    countdown, plus the fullest 2 Console budgets (`spent/limit`); shows "not signed in to Console" when
-    the API returns `data: null`, per-endpoint error text if the request fails, or "loading…" first.
-  - **api**: today and this month cost, token total and step/call count from session stats.
+  - **limits**: Go rolling 5h / weekly / monthly meters and the fullest 2 Console budgets on cube
+    sliders: each slot is a 2-column pseudo-3D cube (bright top half, split base/dark side faces)
+    with a white knob cube at the value and dark half-block sockets for the rest of the track; shows
+    percent, limit alarm red and reset countdown, or "not signed in to Console" when the API returns
+    `data: null`, or per-endpoint error text if the request fails.
+  - **api**: today and this month cost, token total and requests from session stats, each under a
+    full-width cube slider (today's fill is today's share of the month; month is full).
+  - `lib/usage.ts`: `sliderSlots` (2-column cubes with 1-column gaps, min 3), `sliderKnob` (clamped
+    fill to cube index) and `periodShare` (tokens, then calls), all unit-tested.
   - timer refreshes countdowns and data every 30 seconds (data cached 60 seconds).
 - `lib/settings.ts`: `sidebarWidgets` description now "GitHub, sessions, limits, API spend".
-- Verified in tmux: sidebar shows `limits` → "not signed in to Console" and `api` → today/month real
-  stats (e.g. today `$0 · 10.9M tok · 215 calls`, month `$0 · 62.1M tok · 960 calls`), no hardware.
-  On this machine the limits endpoint returns `{"data":null}` because no Console workspace is linked;
-  populated Go/budget rendering is covered by unit tests. Hardware is still on `/dash`.
+- Verified in tmux: sidebar shows `limits` → "not signed in to Console" and `api` cube sliders plus
+  today/month real stats (`$… · N tok · N req`), no hardware. Populated Go/budget cube rows were
+  checked visually with temporary fake limits data and reverted; on this machine `/api/experimental/
+  usage/limits` returns `{"data":null}` because no Console workspace is linked. Hardware stays on `/dash`.
 - `README.md` and HANDOFF updated; pet credits/per-set licences included in README.
 
 ## How to verify visually
