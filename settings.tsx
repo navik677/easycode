@@ -182,6 +182,14 @@ export function mountSettingsCommands(context: Plugin.Context, settings: Setting
             run: () => toggle(["snowman"], "snowman"),
           },
           {
+            id: "rice.snowSidebar",
+            title: "Rice: toggle sidebar snow",
+            group: "Rice",
+            palette: true,
+            slash: { name: "sidebar-snow" },
+            run: () => toggle(["sidebarSnow"], "sidebar snow"),
+          },
+          {
             id: "rice.sounds",
             title: "Rice: toggle sounds",
             group: "Rice",

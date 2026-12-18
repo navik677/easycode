@@ -6,7 +6,7 @@ never delete files without asking. Read `README.md` first: it describes every fe
 
 ## State
 
-- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 112/112 pass.
+- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 114/114 pass.
 - Working tree clean after the final commits.
 - opencode here is **v2.6.4** (the API docs and OpenAPI schema were taken from this binary).
 - No code edits pending. Pet and sidebar usage tasks are done and verified in tmux.
@@ -109,6 +109,18 @@ never delete files without asking. Read `README.md` first: it describes every fe
   checked visually with temporary fake limits data and reverted; on this machine `/api/experimental/
   usage/limits` returns `{"data":null}` because no Console workspace is linked. Hardware stays on `/dash`.
 - `README.md` and HANDOFF updated; pet credits/per-set licences included in README.
+
+## Completed: sidebar snow independent of the snowman
+
+- The snowman no longer carries its own flakes (`snowman.tsx` passes `[]` to `snowmanLines`).
+- New `sidebarsnow.tsx` (`mountSidebarSnow`, mounted from `tui.tsx`): ASCII snow over the **whole
+  sidebar panel**. A post-process hook finds the panel rect per frame: `lib/snow.ts` `sidebarRect()`
+  scans the frame background for the rightmost run of columns whose bg equals
+  `theme.background.raised.base` (`.buffer` RGBA bytes) and covers ≥60% of the height; flakes near
+  glyphs (busy cells) are hidden, same frame-read-back technique as `snow.tsx`.
+- Setting `sidebarSnow` (category Sidebar, default `true`) + `/sidebar-snow` command and palette
+  entry; settings menu gets "Snow in sidebar".
+- Verified in tmux at 140×50: flakes fall in the empty sidebar cells, no plugin errors, tests 114/114.
 
 ## How to verify visually
 

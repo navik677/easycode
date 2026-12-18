@@ -1,30 +1,21 @@
 import type { Settings } from "./settings.tsx"
 import type { Plugin } from "@opencode/plugin/tui"
 import { createSignal, Index, onCleanup, Show } from "solid-js"
-import { createSnow, stepSnow, type Flake } from "./lib/snow.ts"
-import { SNOWMAN_HEIGHT, SNOWMAN_ROWS, snowmanLines } from "./lib/snowman.ts"
+import { SNOWMAN_ROWS, snowmanLines } from "./lib/snowman.ts"
 import { PALETTE } from "./lib/color.ts"
 
 const FPS = 4
-const FLAKES = 5
 const NOSE = "#ff8c1a"
 
 type Run = { text: string; fg: unknown }
 
-/** Waving, blinking snowman with a little snowfall, pinned at the bottom of the sidebar. */
+/** Waving, blinking snowman pinned at the bottom of the sidebar. The snow around it is the separate `sidebarSnow` layer. */
 function Snowman(props: { context: Plugin.Context }) {
   const theme = props.context.theme
   const [width, setWidth] = createSignal(0)
   const [tick, setTick] = createSignal(0)
-  let flakes: Flake[] = []
-  let flakesWidth = 0
   const timer = setInterval(() => {
-    const w = width()
-    if (!w) return
-    if (w !== flakesWidth) {
-      flakesWidth = w
-      flakes = createSnow(FLAKES, w, SNOWMAN_HEIGHT, Math.random)
-    } else flakes = stepSnow(flakes, w, SNOWMAN_HEIGHT - 1, Math.random)
+    if (!width()) return
     setTick((t) => t + 1)
   }, 1000 / FPS)
   onCleanup(() => clearInterval(timer))
@@ -48,7 +39,7 @@ function Snowman(props: { context: Plugin.Context }) {
   }
   const lines = () => {
     tick()
-    return width() ? snowmanLines(tick(), width(), flakes).map((line, row) => runs(row, line)) : []
+    return width() ? snowmanLines(tick(), width(), []).map((line, row) => runs(row, line)) : []
   }
 
   return (

@@ -7,6 +7,7 @@ import { mountStats } from "./stats.tsx"
 import { mountWalSync } from "./walsync.ts"
 import { createDashData } from "./dashdata.ts"
 import { mountSnow } from "./snow.tsx"
+import { mountSidebarSnow } from "./sidebarsnow.tsx"
 import { mountSnowman } from "./snowman.tsx"
 import { createSettings, mountSettingsCommands } from "./settings.tsx"
 import { mountPet } from "./pet.tsx"
@@ -22,6 +23,7 @@ export default Plugin.define({
     cleanups.push(mountSnow(context, settings))
     const dash = createDashData(context)
     cleanups.push(mountSidebar(context, dash, settings))
+    cleanups.push(mountSidebarSnow(context, settings))
     mountSnowman(context, settings)
     mountPet(context, settings)
     cleanups.push(mountStatus(context, settings))

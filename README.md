@@ -55,8 +55,9 @@ It is a local plugin: opencode finds it in `~/.config/opencode/plugins/rice/` an
     the countdown; it stays (and ticks down) even after switching to another model until it resets;
   - **api**: today's and this month's API cost, tokens and calls, with a cube slider under each period
     showing today's share of the month.
-- At the bottom: a waving, blinking snowman with a little snowfall, and a vscode-pets pet that walks,
-  idles and chases a thrown ball (dog by default; `/pet off` hides it).
+- At the bottom: a waving, blinking snowman, a vscode-pets pet that walks,
+  idles and chases a thrown ball (dog by default; `/pet off` hides it), and independent snowflakes
+  falling over the whole sidebar panel (`/sidebar-snow`).
 
 **Dashboard: `/dash` (or `/rice`)**
 
@@ -139,8 +140,8 @@ Setting names ignore case, `-` and `_`, so `snow-chat`, `snow_chat` and `snowCha
 - Numbers are checked against their range: `/rice-set gifFps 999` answers with `gifFps: must be 1–60`.
 - Text takes `none` to clear it.
 
-**Quick toggles:** `/snow` (home and chat together), `/snowman`, `/mute` (sounds), `/anim` (cycles
-`pipes → gif → off`).
+**Quick toggles:** `/snow` (home and chat together), `/snowman`, `/sidebar-snow`, `/mute` (sounds),
+`/anim` (cycles `pipes → gif → off`).
 
 ### In cli.json
 
@@ -184,6 +185,7 @@ opencode reloads the plugin when the file is saved. A value of the wrong type (f
 | Sidebar | `sidebarStats` | `true` | ctx bar, tok/s and ping to the model server |
 | Sidebar | `sidebarWidgets` | `true` | github / opencode / limits / api usage widgets |
 | Sidebar | `snowman` | `true` | snowman at the bottom of the sidebar |
+| Sidebar | `sidebarSnow` | `true` | snowflakes falling over the whole sidebar panel |
 | Pet | `pet` | `dog` | vscode-pets sprite; `off` hides it |
 | Pet | `petColor` | empty (first color of the set) | e.g. `akita`, `brown`, `white` |
 | Pet | `petRows` | `4` (2–12) | pet height in rows |
@@ -200,6 +202,7 @@ opencode reloads the plugin when the file is saved. A value of the wrong type (f
 | `/anim` | palette | cycle the sidebar animation |
 | `/snow` | palette | toggle snow on home and in chat |
 | `/snowman` | palette | toggle the snowman |
+| `/sidebar-snow` | palette | toggle snow over the sidebar panel |
 | `/mute` | `/sounds`, palette | toggle sounds |
 | `/pet` | palette "Rice: pick a pet" | pick a pet and color; `/pet <name> [color]` changes it, `/pet off` hides it |
 | `/pet ball` | palette "Rice: throw a ball to the pet" | throw a ball (`/pet ball` works too) |
@@ -271,6 +274,7 @@ tui.tsx            entry: creates settings, mounts every feature
 settings.tsx       live settings store, /rice-settings menu, /rice-set and quick toggles
 snow.tsx           snow on home and in chat (text nodes + frame read-back)
 snowman.tsx        sidebar footer snowman
+sidebarsnow.tsx    snowflakes over the whole sidebar panel (frame read-back finds the panel rect)
 sidebar.tsx        sidebar: animation, ctx / speed / ping, widgets
 anim.tsx           pipes, half-block GIF, native video GIF
 sidewidgets.tsx    compact github / opencode / limits / api usage widgets

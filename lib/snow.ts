@@ -46,6 +46,56 @@ export function pageBackground(bg: ArrayLike<number>, cells: number): [number, n
   return best.split(",").map(Number) as [number, number, number, number]
 }
 
+export type Rect = { x0: number; y0: number; x1: number; y1: number }
+
+/**
+ * Bounding box of the rightmost full-height panel whose background equals `panel`, or undefined when there is
+ * no such column (e.g. the sidebar is hidden). Used to place snow over the sidebar panel itself.
+ */
+export function sidebarRect(bg: ArrayLike<number>, width: number, height: number, panel: readonly [number, number, number, number]): Rect | undefined {
+  const n = width * height
+  if (!n || width < 2 || height < 2) return undefined
+  const match = new Uint8Array(n)
+  for (let i = 0; i < n; i++) {
+    const j = i * 4
+    match[i] = bg[j] === panel[0] && bg[j + 1] === panel[1] && bg[j + 2] === panel[2] && bg[j + 3] === panel[3] ? 1 : 0
+  }
+  const columnHits = (x: number) => {
+    let count = 0
+    for (let y = 0; y < height; y++) count += match[y * width + x]
+    return count
+  }
+  // A panel column is panel-coloured for most of the screen height; take the run touching the right edge.
+  const need = Math.max(4, Math.floor(height * 0.6))
+  let right = -1
+  for (let x = width - 1; x >= 0; x--) {
+    if (columnHits(x) >= need) {
+      right = x
+      break
+    }
+  }
+  if (right < 0) return undefined
+  let left = right
+  while (left > 0 && columnHits(left - 1) >= need) left--
+  let y0 = height
+  let y1 = -1
+  for (let x = left; x <= right; x++) {
+    for (let y = 0; y < height; y++) {
+      if (!match[y * width + x]) continue
+      if (y < y0) y0 = y
+      if (y > y1) y1 = y
+      break
+    }
+    for (let y = height - 1; y >= 0; y--) {
+      if (match[y * width + x]) {
+        if (y > y1) y1 = y
+        break
+      }
+    }
+  }
+  return y1 < y0 ? undefined : { x0: left, y0, x1: right, y1 }
+}
+
 /** True when any cell within rx columns and ry rows of (x, y) is occupied. */
 export function nearOccupied(
   x: number,

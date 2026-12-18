@@ -31,6 +31,7 @@ export const SETTINGS: readonly SettingDef[] = [
   { key: "sidebarStats", category: "Sidebar", title: "Context, speed, ping", kind: "bool", default: true, description: "Top of the sidebar" },
   { key: "sidebarWidgets", category: "Sidebar", title: "Widgets", kind: "bool", default: true, description: "GitHub, sessions, limits, API spend" },
   { key: "snowman", category: "Sidebar", title: "Snowman", kind: "bool", default: true, description: "Bottom of the sidebar" },
+  { key: "sidebarSnow", category: "Sidebar", title: "Snow in sidebar", kind: "bool", default: true, description: "Flakes over the whole sidebar panel" },
   {
     key: "pet",
     category: "Pet",

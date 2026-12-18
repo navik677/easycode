@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { nearOccupied, createSnow, pageBackground, SNOW_CHARS, SPEEDS, stepSnow } from "../lib/snow.ts"
+import { nearOccupied, createSnow, pageBackground, sidebarRect, SNOW_CHARS, SPEEDS, stepSnow } from "../lib/snow.ts"
 
 const seq = (...values: number[]) => {
   let i = 0
@@ -44,6 +44,38 @@ test("pageBackground picks the most common background", () => {
   // 4 cells x RGBA
   const bg = new Uint16Array([1, 2, 3, 255, 9, 9, 9, 255, 1, 2, 3, 255, 1, 2, 3, 255])
   assert.deepEqual(pageBackground(bg, 4), [1, 2, 3, 255])
+})
+
+const plane = (width: number, height: number, page: readonly number[], paints: (x: number, y: number) => readonly number[] | undefined) => {
+  const bg = new Uint8Array(width * height * 4)
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) bg.set((paints(x, y) ?? page) as number[], (y * width + x) * 4)
+  return bg
+}
+
+test("sidebarRect finds the rightmost panel column run and its rows", () => {
+  const width = 20
+  const height = 10
+  const page = [10, 10, 10, 255]
+  const panel = [50, 60, 70, 255]
+  const bg = plane(width, height, page, (x, y) => (x >= 14 && x <= 18 && y >= 1 && y <= 8 ? panel : undefined))
+  assert.deepEqual(sidebarRect(bg, width, height, panel), { x0: 14, y0: 1, x1: 18, y1: 8 })
+})
+
+test("sidebarRect needs most of the height and returns undefined without a panel", () => {
+  const width = 20
+  const height = 10
+  const page = [10, 10, 10, 255]
+  const panel = [50, 60, 70, 255]
+  // A patch only three rows tall is not a panel column.
+  const patchy = plane(width, height, page, (x, y) => (x >= 16 && y < 3 ? panel : undefined))
+  assert.equal(sidebarRect(patchy, width, height, panel), undefined)
+  // A full-height column in the wrong color is not the panel either.
+  const wrong = plane(width, height, page, (x, y) => (x === 19 ? [1, 2, 3, 4] : undefined))
+  assert.equal(sidebarRect(wrong, width, height, panel), undefined)
+  // One full-height column on the right edge is a (narrow) panel.
+  const strip = plane(width, height, page, (x, y) => (x === 19 ? panel : undefined))
+  assert.deepEqual(sidebarRect(strip, width, height, panel), { x0: 19, y0: 0, x1: 19, y1: 9 })
 })
 
 test("nearOccupied is true on and around text cells, false further away", () => {
