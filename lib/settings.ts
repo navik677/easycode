@@ -107,6 +107,13 @@ export function formatValue(def: SettingDef, value: Value): string {
   return String(value)
 }
 
+/** Adjust a number setting by `dir * step`, clamped to its range; other kinds stay unchanged. */
+export function nudge(def: SettingDef, current: Value, dir: 1 | -1, step: number): Value {
+  if (def.kind !== "number") return current
+  const n = typeof current === "number" ? current : def.default
+  return Math.min(def.max, Math.max(def.min, n + dir * step))
+}
+
 export type SetCommand =
   | { type: "menu" }
   | { type: "list" }

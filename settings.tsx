@@ -2,6 +2,7 @@ import type { Plugin } from "@opencode/plugin/tui"
 import {
   findSetting,
   formatValue,
+  nudge,
   parseSetCommand,
   parseValue,
   resolveSetting,
@@ -39,6 +40,9 @@ export function createSettings(context: Plugin.Context) {
 }
 
 export type Settings = ReturnType<typeof createSettings>
+
+/** How much one `ctrl+up` / `ctrl+down` press moves a number setting in the menu. */
+const NUDGE_STEP = 5
 
 export function mountSettingsCommands(context: Plugin.Context, settings: Settings): void {
   const toast = (message: string, variant: "info" | "error" = "info") =>
@@ -102,6 +106,16 @@ export function mountSettingsCommands(context: Plugin.Context, settings: Setting
             })
           },
         },
+        {
+          bind: "ctrl+up",
+          title: "more (+5, numbers)",
+          onTrigger: (k: string) => void nudgeKey(k, 1),
+        },
+        {
+          bind: "ctrl+down",
+          title: "less (−5, numbers)",
+          onTrigger: (k: string) => void nudgeKey(k, -1),
+        },
       ],
     })
     context.ui.dialog.set({ size: "large" })
@@ -116,6 +130,19 @@ export function mountSettingsCommands(context: Plugin.Context, settings: Setting
       title: "Rice settings",
       message: SETTINGS.map((d) => `${d.key.padEnd(15)} ${show(d)}${settings.overridden(d.key) ? "  (set by command)" : ""}`).join("\n"),
     })
+
+  /** Adjust the highlighted number setting in place, without opening the value prompt. */
+  const nudgeKey = async (k: string, dir: 1 | -1) => {
+    const def = findSetting(k)
+    if (!def || def.kind !== "number") return
+    const current = settings.get<number>(k)
+    const next = nudge(def, current, dir, NUDGE_STEP)
+    if (next === current) return
+    await settings.set(k, next)
+    toast(`${def.title}: ${next}`)
+    context.ui.dialog.clear()
+    void menu(k)
+  }
 
   const runSet = (input?: string) => {
     const cmd = parseSetCommand(input ?? "")

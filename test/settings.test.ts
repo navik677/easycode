@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { findSetting, formatValue, parseSetCommand, parseValue, resolveSetting, SETTINGS } from "../lib/settings.ts"
+import { findSetting, formatValue, nudge, parseSetCommand, parseValue, resolveSetting, SETTINGS } from "../lib/settings.ts"
 
 const def = (key: string) => {
   const found = findSetting(key)
@@ -102,6 +102,17 @@ test("snow and star counts are numbers kept in 0–200", () => {
   assert.deepEqual(parseValue(starsCount, "0", 45), { value: 0 })
   assert.ok("error" in parseValue(snowCount, "201", 30))
   assert.ok("error" in parseValue(starsCount, "-5", 45))
+})
+
+test("nudge moves number settings by steps and clamps to the range", () => {
+  const snowCount = def("snowCount")
+  assert.equal(nudge(snowCount, 30, 1, 5), 35)
+  assert.equal(nudge(snowCount, 30, -1, 5), 25)
+  assert.equal(nudge(snowCount, 0, -1, 5), 0)
+  assert.equal(nudge(snowCount, 200, 1, 5), 200)
+  // Non-numeric settings are left alone.
+  const snow = def("snow")
+  assert.equal(nudge(snow, true, 1, 5), true)
 })
 
 test("formatValue reads naturally", () => {
