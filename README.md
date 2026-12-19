@@ -198,6 +198,7 @@ opencode reloads the plugin when the file is saved. A value of the wrong type (f
 | Sidebar | `sidebarStats` | `true` | ctx bar, tok/s and ping to the model server |
 | Sidebar | `sidebarWidgets` | `true` | github / opencode / limits / api usage widgets |
 | Sidebar | `sidebarGit` | `true` | git branch, ahead/behind and changes of the current repo |
+| Sidebar | `gitDir` | empty (session dir) | pinned repo path (`~` allowed) the git widget follows |
 | Sidebar | `snowman` | `true` | snowman at the bottom of the sidebar |
 | Sidebar | `sidebarSnow` | `true` | snowflakes falling over the whole sidebar panel |
 | Pet | `pet` | `dog` | vscode-pets sprite; `off` hides it |
@@ -272,7 +273,8 @@ stale when GitHub is unreachable. Nothing from the pet sets is distributed with 
   background; fireflies pulse like stars. The sidebar snow stays snow.
 - **Git widget.** The sidebar shows the session directory's branch, `↑n` / `↓n` ahead-behind and the
   change counts (`+n` staged, `~n` unstaged, `?n new`, or `clean`); outside a git repo the section
-  hides itself. `sidebarGit` toggles it.
+  hides itself. `sidebarGit` toggles it. A pinned `gitDir` overrides the session directory (`~` is
+  expanded); if the pinned path is not a repo the section says `no repo: <path>` instead of hiding.
 - **Sounds.** The plugin chiptune is opt-in (`sounds` is off by default) because opencode's own
   attention sound (`cli.json` → `attention`, on by default) already covers done / error / permission.
   When you turn the chiptune on it plays at the same level as `attention.volume` (`audio.ts` `VOLUME`,

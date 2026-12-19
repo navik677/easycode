@@ -6,7 +6,7 @@ never delete files without asking. Read `README.md` first: it describes every fe
 
 ## State
 
-- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 140/140 pass.
+- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 141/141 pass.
 - Working tree clean after the final commits.
 - opencode here is **v2.6.4** (the API docs and OpenAPI schema were taken from this binary).
 - No code edits pending. Pet and sidebar usage tasks are done and verified in tmux.
@@ -34,6 +34,10 @@ never delete files without asking. Read `README.md` first: it describes every fe
   `location.default()`. Note: the sidebar shares screen lines with the page area, so capture parsing
   must not assume a section title starts or ends a line.
 - Setting `sidebarGit` (Sidebar, default `true`) in the `/rice-settings` menu.
+- Pinning: `gitDir` (Sidebar, text, default empty = session dir) expands `~` and overrides the session
+  directory; a pinned path that is not a repo shows `no repo: <path>` (`…` while fetching), while an
+  unpinned miss stays silent. `createEffect` refetches whenever the resolved directory changes, so a
+  `/rice-set gitDir …` applies at once instead of at the next 30 s tick.
 - Verified in tmux: a dirty temp repo shows the `git` section with `+1 ~1 ?1`; `/rice-set sidebarGit
   off` hides it and `default` brings it back; a non-repo directory never shows it. 140/140 tests.
 
@@ -242,4 +246,8 @@ never delete files without asking. Read `README.md` first: it describes every fe
   `context.data.session.get(sessionID)?.model` and the catalog via
   `context.data.location.model.list(location)` (its `cost` is an array).
 - Keep logic in `lib/` pure and tested; UI files only wire it to opencode.
+- A Solid `<Show>` function child receives an **accessor to the narrowed `when` value**, not the
+  underlying state: with `when={status || pin}` the child reads properties of a string and silently
+  stays in the fallback forever. Read state through a memo (`gitStatus`) or `props` directly, and let
+  `Show` children only narrow.
 - Test session left in `/tmp/rice-dev.wuENbm` ("Ok acknowledgment"); do not commit temp files.
