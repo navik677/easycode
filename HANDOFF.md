@@ -6,7 +6,7 @@ never delete files without asking. Read `README.md` first: it describes every fe
 
 ## State
 
-- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 122/122 pass.
+- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 125/125 pass.
 - Working tree clean after the final commits.
 - opencode here is **v2.6.4** (the API docs and OpenAPI schema were taken from this binary).
 - No code edits pending. Pet and sidebar usage tasks are done and verified in tmux.
@@ -33,6 +33,11 @@ never delete files without asking. Read `README.md` first: it describes every fe
   is drawn only when all of its cells are free (all-or-nothing), and stars never enter its box.
 - Settings: `stars` (Home) and `starsChat` (Chat), both default `false`; `/stars` quick toggle toggles both
   (palette entry "Rice: toggle stars and moon"). Settings menu lists them under Home/Chat.
+- Counts are adjustable live: `snowCount` (default 30) and `starsCount` (default 45), both numbers 0–200.
+  `lib/snow.ts` `resizeSnow` / `lib/stars.ts` `resizeStars` grow or shrink the lists keeping existing
+  positions; the ticks call them every step, so `/rice-set snowCount 120` applies within one frame.
+  Verified in tmux at 140×50: glyph counts rose from 14/10 (`+`/`.`) to 41/33 with 150 stars and 120
+  flakes; temporary overrides were reset afterwards.
 - Verified in tmux at 140×50: home shows the yellow twinkling stars and the crescent moon top-right
   (star colors/glyphs differ between captures, so the twinkle animates); in chat the moon hides because the
   first message panel reaches the top-right — the all-or-nothing rule working as designed.

@@ -29,13 +29,14 @@ It is a local plugin: opencode finds it in `~/.config/opencode/plugins/rice/` an
 **Home screen**
 - The native opencode logo, untouched.
 - A rotating, typed quote in the footer.
-- Sparse ASCII snow: 30 flakes (`·` `.` `*`) at three speeds, in a muted color from the theme, 10 fps.
-  Flakes never land on or right next to text or panels, so the logo, the prompt and any popup stay clean.
-  The animation pauses when you leave the screen.
-- Or a night sky instead: 45 yellow stars (`·` `*` `+`) that twinkle and sparkle one glyph brighter at the
-  peak of each cycle, plus a cream crescent moon rasterized from half blocks in the top-right corner of the
-  page area (left of the sidebar when it is open). The moon is drawn only when every one of its cells is
-  free, so it never covers the logo, the prompt or a popup. Off by default: `/stars` turns it on.
+- Sparse ASCII snow: 30 flakes (`·` `.` `*`) at three speeds, in a muted color from the theme, 10 fps;
+  `snowCount` (0–200) sets how many. Flakes never land on or right next to text or panels, so the logo, the
+  prompt and any popup stay clean. The animation pauses when you leave the screen.
+- Or a night sky instead: 45 yellow stars (`·` `*` `+`, count via `starsCount` 0–200) that twinkle and
+  sparkle one glyph brighter at the peak of each cycle, plus a cream crescent moon rasterized from half
+  blocks in the top-right corner of the page area (left of the sidebar when it is open). The moon is drawn
+  only when every one of its cells is free, so it never covers the logo, the prompt or a popup. Off by
+  default: `/stars` turns it on.
 
 **Chat**
 - The same snow in the empty parts of the chat. It skips messages, the prompt and the sidebar: any cell
@@ -177,7 +178,9 @@ opencode reloads the plugin when the file is saved. A value of the wrong type (f
 | Section | Name | Default | What it controls |
 |---|---|---|---|
 | Home | `snow` | `true` | snow on the home screen |
+| Home | `snowCount` | `30` (0–200) | flakes on home and in chat |
 | Home | `stars` | `false` | twinkling yellow stars and a crescent moon on the home screen |
+| Home | `starsCount` | `45` (0–200) | stars in the night sky |
 | Home | `quotes` | `true` | typed quote in the home footer |
 | Chat | `snowChat` | `true` | snow between chat messages |
 | Chat | `starsChat` | `false` | stars and moon between chat messages |
