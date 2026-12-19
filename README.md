@@ -181,6 +181,7 @@ opencode reloads the plugin when the file is saved. A value of the wrong type (f
 |---|---|---|---|
 | Home | `snow` | `true` | snow on the home screen |
 | Home | `snowCount` | `30` (0–200) | flakes on home and in chat |
+| Home | `particles` | `snow` | sky on home and in chat: snow, rain, petals, leaves or fireflies |
 | Home | `stars` | `false` | twinkling yellow stars and a crescent moon on the home screen |
 | Home | `starsCount` | `45` (0–200) | stars in the night sky |
 | Home | `quotes` | `true` | typed quote in the home footer |
@@ -265,6 +266,9 @@ stale when GitHub is unreachable. Nothing from the pet sets is distributed with 
 - **Pet.** Sprites are fetched as GIFs from the vscode-pets repository, converted to one-row PNG sprite
   sheets with ffmpeg and written to `~/.cache/opencode-rice/pets/`. The animation runs at 8 fps and
   updates the pet's position each frame; the ball is a thrown target the pet chases and then carries.
+- **Particles.** `particles` switches the home and chat sky between snow, rain, petals, leaves and
+  fireflies (`lib/particles.ts`): one engine, different glyphs, speed, sway and tint over the page
+  background; fireflies pulse like stars. The sidebar snow stays snow.
 - **Sounds.** The plugin chiptune is opt-in (`sounds` is off by default) because opencode's own
   attention sound (`cli.json` → `attention`, on by default) already covers done / error / permission.
   When you turn the chiptune on it plays at the same level as `attention.volume` (`audio.ts` `VOLUME`,
@@ -293,7 +297,7 @@ stale when GitHub is unreachable. Nothing from the pet sets is distributed with 
 ```text
 tui.tsx            entry: creates settings, mounts every feature
 settings.tsx       live settings store, /rice-settings menu, /rice-set and quick toggles
-snow.tsx           snow on home and in chat (text nodes + frame read-back)
+snow.tsx           sky particles on home and in chat (text nodes + frame read-back)
 stars.tsx          twinkling yellow stars and a crescent moon, same read-back technique
 snowman.tsx        sidebar footer snowman
 sidebarsnow.tsx    snowflakes over the whole sidebar panel (frame read-back finds the panel rect)
@@ -308,7 +312,7 @@ status.tsx         mood and clock under the prompt
 banner.tsx         typed quote in the home footer
 audio.ts           sounds
 walsync.ts         wal → theme/rice.json
-lib/               pure logic, all unit-tested (settings, snow, snowman, pipes, github, hw, pet, usage, …)
+lib/               pure logic, all unit-tested (settings, snow, particles, snowman, pipes, github, hw, pet, usage, …)
 test/              node:test suites for lib/
 script/            gif2frames.sh, make-sounds.sh
 media/             bundled demo GIF and its frames

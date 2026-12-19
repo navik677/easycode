@@ -6,7 +6,7 @@ never delete files without asking. Read `README.md` first: it describes every fe
 
 ## State
 
-- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 127/127 pass.
+- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 135/135 pass.
 - Working tree clean after the final commits.
 - opencode here is **v2.6.4** (the API docs and OpenAPI schema were taken from this binary).
 - No code edits pending. Pet and sidebar usage tasks are done and verified in tmux.
@@ -20,6 +20,22 @@ never delete files without asking. Read `README.md` first: it describes every fe
 - `stars=on` and `starsChat=on` overrides were set on 2026-12-19 **at the user's request** (they asked for
   the night-sky animation and want to see it). They are intentional, not test leftovers; `/stars` toggles
   them back off.
+
+## Completed: sky particles (rain, petals, leaves, fireflies)
+
+- `lib/particles.ts` (pure, tested in `test/particles.test.ts`): five kinds — snow, rain, petals,
+  leaves, fireflies — each a table of glyphs, per-layer speeds (rows per tick at 10 fps), sway
+  amplitude, tint over the page background and per-layer visibility; `stepParticles` falls and wraps
+  like `stepSnow`, `particleDrift` adds the sine sway, `particleStrength` pulses for glow kinds
+  (fireflies), `asParticleKind` falls back to snow.
+- `snow.tsx` renders any kind through the same frame read-back layer (still gated by the `snow` /
+  `snowChat` switches); per-cell color mixes the kind tint (or the theme muted color for snow) over
+  the page background at the particle strength, so fireflies twinkle per cell. The sidebar snow
+  (`sidebarsnow.tsx`) stays on the old snow layer.
+- Setting `particles` (Home, choice, default `snow`) in the `/rice-settings` menu; `/rice-set
+  particles rain` and the `default` reset work through the usual choice parsing.
+- Verified in tmux: rain shows blue `|` `/` streaks, petals pink, the reset returns to snow with no
+  leftover override; no plugin errors.
 
 ## Completed: chiptune sounds opt-in (default sounds restored)
 
