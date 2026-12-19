@@ -2,9 +2,8 @@ import type { Settings } from "./settings.tsx"
 import type { Plugin } from "@opencode/plugin/tui"
 import { RGBA, type OptimizedBuffer } from "@opentui/core"
 import { createEffect, createMemo, createSignal, Index, onCleanup, Show } from "solid-js"
-import { createSnow, nearOccupied, pageBackground, snowChar, SPEEDS, stepSnow, type Flake } from "./lib/snow.ts"
+import { createSnow, nearOccupied, pageBackground, resizeSnow, snowChar, SPEEDS, stepSnow, type Flake } from "./lib/snow.ts"
 
-const COUNT = 30
 const FPS = 10
 /** How strongly each layer (far → near) shows the muted color over the page background. */
 const STRENGTH = [0.45, 0.7, 1]
@@ -71,8 +70,11 @@ export function mountSnow(context: Plugin.Context, settings: Settings): () => vo
           }
           if (width !== flakesFor.width || height !== flakesFor.height) {
             flakesFor = { width, height }
-            flakes = createSnow(COUNT, width, height, Math.random)
-          } else flakes = stepSnow(flakes, width, height, Math.random)
+            flakes = createSnow(settings.get<number>("snowCount"), width, height, Math.random)
+          } else {
+            flakes = resizeSnow(flakes, settings.get<number>("snowCount"), width, height, Math.random)
+            flakes = stepSnow(flakes, width, height, Math.random)
+          }
           const busy = (i: number) => occupied[i] === 1
           const visible: Cell[] = []
           for (const flake of flakes) {

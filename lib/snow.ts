@@ -28,6 +28,13 @@ export function stepSnow(flakes: Flake[], width: number, height: number, rand: (
   })
 }
 
+/** Grow or shrink a flake list to `count`, keeping the positions of the flakes that stay. */
+export function resizeSnow(flakes: Flake[], count: number, width: number, height: number, rand: () => number): Flake[] {
+  if (count === flakes.length) return flakes
+  if (count < flakes.length) return flakes.slice(0, count)
+  return [...flakes, ...createSnow(count - flakes.length, width, height, rand)]
+}
+
 /** Most common RGBA among `cells` cells of a 4-channel background plane (sampled for big screens). */
 export function pageBackground(bg: ArrayLike<number>, cells: number): [number, number, number, number] {
   const counts = new Map<string, number>()

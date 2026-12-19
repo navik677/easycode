@@ -13,8 +13,10 @@ test("every feature is a setting with a category and a description", () => {
   for (const key of [
     "snow",
     "snowChat",
+    "snowCount",
     "stars",
     "starsChat",
+    "starsCount",
     "snowman",
     "quotes",
     "status",
@@ -89,6 +91,17 @@ test("anim defaults to gif when a gif is configured", () => {
   assert.equal(resolveSetting(def("anim"), {}, {}), "pipes")
   assert.equal(resolveSetting(def("anim"), {}, { gif: "~/a.gif" }), "gif")
   assert.equal(resolveSetting(def("anim"), { gif: "~/a.gif" }, {}), "gif")
+})
+
+test("snow and star counts are numbers kept in 0–200", () => {
+  const snowCount = def("snowCount")
+  const starsCount = def("starsCount")
+  assert.equal(resolveSetting(snowCount, {}, {}), 30)
+  assert.equal(resolveSetting(starsCount, {}, {}), 45)
+  assert.deepEqual(parseValue(snowCount, "120", 30), { value: 120 })
+  assert.deepEqual(parseValue(starsCount, "0", 45), { value: 0 })
+  assert.ok("error" in parseValue(snowCount, "201", 30))
+  assert.ok("error" in parseValue(starsCount, "-5", 45))
 })
 
 test("formatValue reads naturally", () => {

@@ -32,6 +32,13 @@ export function createStars(count: number, width: number, height: number, rand: 
   }))
 }
 
+/** Grow or shrink a star list to `count`, keeping the positions of the stars that stay. */
+export function resizeStars(stars: Star[], count: number, width: number, height: number, rand: () => number): Star[] {
+  if (count === stars.length) return stars
+  if (count < stars.length) return stars.slice(0, count)
+  return [...stars, ...createStars(count - stars.length, width, height, rand)]
+}
+
 /** 0..1 brightness of a star at tick `t`: a slow sine twinkle, each star on its own phase and rate. */
 export function starBrightness(star: Star, t: number): number {
   return 0.5 + 0.5 * Math.sin(star.phase + star.rate * t)

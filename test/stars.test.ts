@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { createStars, MIN_STRENGTH, moonRows, MOON_BLOCKS, SPARKLE_AT, starBrightness, starChar, starStrength, STAR_CHARS } from "../lib/stars.ts"
+import { createStars, MIN_STRENGTH, moonRows, MOON_BLOCKS, resizeStars, SPARKLE_AT, starBrightness, starChar, starStrength, STAR_CHARS } from "../lib/stars.ts"
 
 test("createStars makes count stars at integer positions inside the screen", () => {
   const stars = createStars(45, 80, 24, Math.random)
@@ -52,6 +52,19 @@ test("starChar sparkles one layer brighter at the peak of a twinkle", () => {
   // The brightest layer never steps past the last glyph.
   const top = { x: 0, y: 0, layer: STAR_CHARS.length - 1, phase: Math.PI / 2, rate: 0.5 }
   assert.equal(starChar(top, 0), STAR_CHARS[STAR_CHARS.length - 1])
+})
+
+test("resizeStars keeps the stars that stay and adds or drops the rest", () => {
+  const stars = createStars(10, 80, 24, Math.random)
+  assert.equal(resizeStars(stars, 10, 80, 24, Math.random), stars)
+  const shrunk = resizeStars(stars, 3, 80, 24, Math.random)
+  assert.equal(shrunk.length, 3)
+  assert.deepEqual(shrunk, stars.slice(0, 3))
+  const grown = resizeStars(stars, 20, 80, 24, Math.random)
+  assert.equal(grown.length, 20)
+  assert.deepEqual(grown.slice(0, 10), stars)
+  for (const s of grown) assert.ok(s.x >= 0 && s.x < 80 && s.y >= 0 && s.y < 24)
+  assert.equal(resizeStars(stars, 0, 80, 24, Math.random).length, 0)
 })
 
 test("moonRows draws a crescent of half blocks with the requested size", () => {

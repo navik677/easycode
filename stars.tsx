@@ -2,10 +2,9 @@ import type { Settings } from "./settings.tsx"
 import type { Plugin } from "@opencode/plugin/tui"
 import { RGBA, type OptimizedBuffer } from "@opentui/core"
 import { createEffect, createMemo, createSignal, Index, onCleanup, Show } from "solid-js"
-import { createStars, moonRows, starChar, starStrength } from "./lib/stars.ts"
+import { createStars, moonRows, resizeStars, starChar, starStrength } from "./lib/stars.ts"
 import { nearOccupied, pageBackground, sidebarRect, type Rect } from "./lib/snow.ts"
 
-const COUNT = 45
 const FPS = 8
 /** The crescent moon, rasterized once. */
 const MOON = moonRows()
@@ -111,7 +110,9 @@ export function mountStars(context: Plugin.Context, settings: Settings): () => v
           }
           if (width !== starsFor.width || height !== starsFor.height) {
             starsFor = { width, height }
-            stars = createStars(COUNT, width, height, Math.random)
+            stars = createStars(settings.get<number>("starsCount"), width, height, Math.random)
+          } else {
+            stars = resizeStars(stars, settings.get<number>("starsCount"), width, height, Math.random)
           }
           tick++
           const busy = (i: number) => occupied[i] === 1

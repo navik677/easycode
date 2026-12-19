@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { nearOccupied, createSnow, pageBackground, sidebarRect, SNOW_CHARS, SPEEDS, stepSnow } from "../lib/snow.ts"
+import { nearOccupied, createSnow, pageBackground, resizeSnow, sidebarRect, SNOW_CHARS, SPEEDS, stepSnow } from "../lib/snow.ts"
 
 const seq = (...values: number[]) => {
   let i = 0
@@ -21,6 +21,19 @@ test("uses two or three distinct speeds, each with its own char", () => {
   assert.ok(SPEEDS.length >= 2 && SPEEDS.length <= 3)
   assert.equal(new Set(SPEEDS).size, SPEEDS.length)
   assert.deepEqual([...SNOW_CHARS].sort(), ["*", ".", "·"].sort())
+})
+
+test("resizeSnow keeps the flakes that stay and adds or drops the rest", () => {
+  const flakes = createSnow(10, 80, 24, Math.random)
+  assert.equal(resizeSnow(flakes, 10, 80, 24, Math.random), flakes)
+  const shrunk = resizeSnow(flakes, 4, 80, 24, Math.random)
+  assert.equal(shrunk.length, 4)
+  assert.deepEqual(shrunk, flakes.slice(0, 4))
+  const grown = resizeSnow(flakes, 15, 80, 24, Math.random)
+  assert.equal(grown.length, 15)
+  assert.deepEqual(grown.slice(0, 10), flakes)
+  for (const f of grown) assert.ok(f.x >= 0 && f.x < 80 && f.y >= 0 && f.y < 24)
+  assert.equal(resizeSnow(flakes, 0, 80, 24, Math.random).length, 0)
 })
 
 test("stepSnow moves flakes down by their speed", () => {
