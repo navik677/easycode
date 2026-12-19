@@ -6,7 +6,7 @@ never delete files without asking. Read `README.md` first: it describes every fe
 
 ## State
 
-- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 114/114 pass.
+- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 122/122 pass.
 - Working tree clean after the final commits.
 - opencode here is **v2.6.4** (the API docs and OpenAPI schema were taken from this binary).
 - No code edits pending. Pet and sidebar usage tasks are done and verified in tmux.
@@ -14,6 +14,30 @@ never delete files without asking. Read `README.md` first: it describes every fe
   `anim=off`, `gif=~/Pictures/rin.gif`, `snowman=off`, `pet=off`, `petRows=2`, `sounds` override,
   `walTransparent` override, etc. The temporary `petColor` command override was cleared again.
   Do not run `/rice-set reset`.
+- `stars=on` and `starsChat=on` overrides were set on 2026-12-19 **at the user's request** (they asked for
+  the night-sky animation and want to see it). They are intentional, not test leftovers; `/stars` toggles
+  them back off.
+
+## Completed: stars and moon (night sky) animation
+
+- Second home/chat sky animation next to the snow: `lib/stars.ts` (pure, tested in `test/stars.test.ts`):
+  `createStars` (count, integer positions, layer 0–2 by share, random phase, rate 0.2–0.6 rad/tick),
+  `starBrightness` (sine twinkle), `starStrength` (blends over the page background in
+  [MIN_STRENGTH=0.15, 1]), `starChar` (glyph steps up one layer at the sparkle peak, SPARKLE_AT=0.85) and
+  `moonRows` (crescent rasterized with half blocks: disk minus a left bite, equal-ish radii so the horns
+  point left; a cell is ~2× taller than wide, so vertical distances are measured in half-cell steps).
+- `stars.tsx` (`mountStars`, mounted from `tui.tsx`): same frame read-back as `snow.tsx` (stars near glyphs
+  or non-page backgrounds are hidden), 45 stars at 8 fps, warm yellow tint (`#ffd94d`-family) over the
+  theme base color, moon in cream. The moon sits top-right of the page area: `sidebarRect()` (from
+  `lib/snow.ts`) locates the sidebar panel and the moon goes 2 columns left of it, 1 row from the top; it
+  is drawn only when all of its cells are free (all-or-nothing), and stars never enter its box.
+- Settings: `stars` (Home) and `starsChat` (Chat), both default `false`; `/stars` quick toggle toggles both
+  (palette entry "Rice: toggle stars and moon"). Settings menu lists them under Home/Chat.
+- Verified in tmux at 140×50: home shows the yellow twinkling stars and the crescent moon top-right
+  (star colors/glyphs differ between captures, so the twinkle animates); in chat the moon hides because the
+  first message panel reaches the top-right — the all-or-nothing rule working as designed.
+- Note: in the chat view the moon is usually hidden (message panels fill the top); on home it is visible.
+  If the user wants it in chat too, a free-slot search would be needed — not implemented.
 
 ## Completed: sidebar limits alert for free/Go limits
 

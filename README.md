@@ -1,9 +1,9 @@
 # rice
 
-A TUI plugin that rices **opencode v2.6.4**: snow on the home screen and in the chat, a GIF or pipes
-animation in the sidebar, a waving snowman, a walking pet, live GitHub / session / usage / API widgets,
-a dashboard page, an animated agent mood, chiptune sounds and a theme that follows your wal colors.
-Everything can be switched on and off from inside opencode.
+A TUI plugin that rices **opencode v2.6.4**: snow on the home screen and in the chat, twinkling yellow
+stars with a crescent moon, a GIF or pipes animation in the sidebar, a waving snowman, a walking pet, live
+GitHub / session / usage / API widgets, a dashboard page, an animated agent mood, chiptune sounds and a
+theme that follows your wal colors. Everything can be switched on and off from inside opencode.
 
 It is a local plugin: opencode finds it in `~/.config/opencode/plugins/rice/` and reloads it on every save.
 
@@ -32,10 +32,15 @@ It is a local plugin: opencode finds it in `~/.config/opencode/plugins/rice/` an
 - Sparse ASCII snow: 30 flakes (`·` `.` `*`) at three speeds, in a muted color from the theme, 10 fps.
   Flakes never land on or right next to text or panels, so the logo, the prompt and any popup stay clean.
   The animation pauses when you leave the screen.
+- Or a night sky instead: 45 yellow stars (`·` `*` `+`) that twinkle and sparkle one glyph brighter at the
+  peak of each cycle, plus a cream crescent moon rasterized from half blocks in the top-right corner of the
+  page area (left of the sidebar when it is open). The moon is drawn only when every one of its cells is
+  free, so it never covers the logo, the prompt or a popup. Off by default: `/stars` turns it on.
 
 **Chat**
 - The same snow in the empty parts of the chat. It skips messages, the prompt and the sidebar: any cell
   whose background is not the page background counts as taken.
+- The same stars and moon, between the messages (`starsChat`).
 - Under the prompt: an animated agent mood (`chillin`, `thinking`, `typing`, `tooling`, `(╯°□°)╯`) and a clock.
 - Sounds when a run finishes, fails or asks for permission. They play only in the window that shows the
   session, and "done" waits until subagents have finished too.
@@ -140,8 +145,8 @@ Setting names ignore case, `-` and `_`, so `snow-chat`, `snow_chat` and `snowCha
 - Numbers are checked against their range: `/rice-set gifFps 999` answers with `gifFps: must be 1–60`.
 - Text takes `none` to clear it.
 
-**Quick toggles:** `/snow` (home and chat together), `/snowman`, `/sidebar-snow`, `/mute` (sounds),
-`/anim` (cycles `pipes → gif → off`).
+**Quick toggles:** `/snow` (home and chat together), `/stars` (stars and moon on home and in chat),
+`/snowman`, `/sidebar-snow`, `/mute` (sounds), `/anim` (cycles `pipes → gif → off`).
 
 ### In cli.json
 
@@ -172,8 +177,10 @@ opencode reloads the plugin when the file is saved. A value of the wrong type (f
 | Section | Name | Default | What it controls |
 |---|---|---|---|
 | Home | `snow` | `true` | snow on the home screen |
+| Home | `stars` | `false` | twinkling yellow stars and a crescent moon on the home screen |
 | Home | `quotes` | `true` | typed quote in the home footer |
 | Chat | `snowChat` | `true` | snow between chat messages |
+| Chat | `starsChat` | `false` | stars and moon between chat messages |
 | Chat | `status` | `true` | agent mood and clock under the prompt |
 | Chat | `sounds` | `true` | done / error / permission sounds |
 | Sidebar | `anim` | `gif` if `gif` is set, else `pipes` | top animation: `pipes`, `gif` or `off` |
@@ -201,6 +208,7 @@ opencode reloads the plugin when the file is saved. A value of the wrong type (f
 | `/dash` | `/rice`, palette | dashboard page |
 | `/anim` | palette | cycle the sidebar animation |
 | `/snow` | palette | toggle snow on home and in chat |
+| `/stars` | palette | toggle the stars and moon on home and in chat |
 | `/snowman` | palette | toggle the snowman |
 | `/sidebar-snow` | palette | toggle snow over the sidebar panel |
 | `/mute` | `/sounds`, palette | toggle sounds |
@@ -230,6 +238,11 @@ stale when GitHub is unreachable. Nothing from the pet sets is distributed with 
   frame, at most once per snow step, to find cells that hold text or a non-page background. A flake within
   2 columns or 1 row of such a cell is hidden for that step. That is how it stays off the logo, the prompt,
   messages, the sidebar and menus without knowing where any of them are.
+- **Stars and moon.** The same frame read-back hides stars near text and panels; each star twinkles on its own
+  sine (its glyph steps up one layer at the peak) in a warm yellow mixed over the page background. The moon's
+  home is the top-right of the page area: `sidebarRect()` from the snow logic locates the sidebar panel, and
+  the moon sits just left of it (or at the screen edge when the sidebar is hidden). It is drawn whole or not
+  at all, so a half-covered moon never appears.
 - **GIF.** With `gifHires` on, the GIF is converted once to H.264 and played by opentui's video element:
   kitty graphics in kitty, sixel where supported, 2×2 blocks elsewhere. Without it, or if that fails, the GIF
   is converted to half-block frames (`script/gif2frames.sh`). Both caches live in `~/.cache/opencode-rice/`
@@ -273,6 +286,7 @@ stale when GitHub is unreachable. Nothing from the pet sets is distributed with 
 tui.tsx            entry: creates settings, mounts every feature
 settings.tsx       live settings store, /rice-settings menu, /rice-set and quick toggles
 snow.tsx           snow on home and in chat (text nodes + frame read-back)
+stars.tsx          twinkling yellow stars and a crescent moon, same read-back technique
 snowman.tsx        sidebar footer snowman
 sidebarsnow.tsx    snowflakes over the whole sidebar panel (frame read-back finds the panel rect)
 sidebar.tsx        sidebar: animation, ctx / speed / ping, widgets
