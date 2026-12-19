@@ -14,6 +14,7 @@ test("every feature is a setting with a category and a description", () => {
     "snow",
     "snowChat",
     "snowCount",
+    "particles",
     "stars",
     "starsChat",
     "starsCount",

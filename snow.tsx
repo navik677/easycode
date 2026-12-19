@@ -2,13 +2,12 @@ import type { Settings } from "./settings.tsx"
 import type { Plugin } from "@opencode/plugin/tui"
 import { RGBA, type OptimizedBuffer } from "@opentui/core"
 import { createEffect, createMemo, createSignal, Index, onCleanup, Show } from "solid-js"
-import { createSnow, nearOccupied, pageBackground, resizeSnow, snowChar, SPEEDS, stepSnow, type Flake } from "./lib/snow.ts"
+import { nearOccupied, pageBackground } from "./lib/snow.ts"
+import { asParticleKind, createParticles, PARTICLES, particleChar, particleDrift, particleStrength, resizeParticles, stepParticles, type Particle } from "./lib/particles.ts"
 
 const FPS = 10
-/** How strongly each layer (far → near) shows the muted color over the page background. */
-const STRENGTH = [0.45, 0.7, 1]
 
-type Cell = { x: number; y: number; char: string; layer: number }
+type Cell = { x: number; y: number; char: string; strength: number }
 
 /**
  * Sparse ASCII snow on the home screen and in the chat. Flakes are ordinary text nodes; a post-process hook only *reads*
@@ -54,34 +53,38 @@ export function mountSnow(context: Plugin.Context, settings: Settings): () => vo
         return (type === "home" && settings.get<boolean>("snow")) || (type === "session" && settings.get<boolean>("snowChat"))
       })
       const [cells, setCells] = createSignal<Cell[]>([])
-      let flakes: Flake[] = []
-      let flakesFor = { width: 0, height: 0 }
+      let parts: Particle[] = []
+      let partsFor = { width: 0, height: 0 }
+      let tick = 0
       // Screen position of the snow layer's parent; flakes are placed relative to it.
       let origin: { x: number; y: number } | undefined
 
       createEffect(() => {
         if (!home()) return
         active = true
-        const tick = () => {
+        tick = 0
+        const step = () => {
           const { width, height } = size
           if (!width || !height) {
             wantRead = true
             return renderer.requestRender()
           }
-          if (width !== flakesFor.width || height !== flakesFor.height) {
-            flakesFor = { width, height }
-            flakes = createSnow(settings.get<number>("snowCount"), width, height, Math.random)
+          const kind = asParticleKind(settings.get<string>("particles"))
+          if (width !== partsFor.width || height !== partsFor.height) {
+            partsFor = { width, height }
+            parts = createParticles(settings.get<number>("snowCount"), width, height, Math.random)
           } else {
-            flakes = resizeSnow(flakes, settings.get<number>("snowCount"), width, height, Math.random)
-            flakes = stepSnow(flakes, width, height, Math.random)
+            parts = resizeParticles(parts, settings.get<number>("snowCount"), width, height, Math.random)
+            parts = stepParticles(parts, width, height, Math.random, kind)
           }
+          tick++
           const busy = (i: number) => occupied[i] === 1
           const visible: Cell[] = []
-          for (const flake of flakes) {
-            const x = flake.x
-            const y = Math.floor(flake.y)
+          for (const p of parts) {
+            const x = (((p.x + Math.round(particleDrift(p, kind, p.y))) % width) + width) % width
+            const y = Math.floor(p.y)
             if (x >= width || y >= height || nearOccupied(x, y, width, height, busy, 2, 1)) continue
-            visible.push({ x, y, char: snowChar(flake.speed), layer: Math.max(0, SPEEDS.indexOf(flake.speed as (typeof SPEEDS)[number])) })
+            visible.push({ x, y, char: particleChar(p, kind), strength: particleStrength(p, kind, tick) })
           }
           drawn = new Set(visible.map((c) => c.y * width + c.x))
           const ox = origin?.x ?? 0
@@ -89,8 +92,8 @@ export function mountSnow(context: Plugin.Context, settings: Settings): () => vo
           setCells(visible.map((c) => ({ ...c, x: c.x - ox, y: c.y - oy })))
           wantRead = true
         }
-        tick()
-        const timer = setInterval(tick, 1000 / FPS)
+        step()
+        const timer = setInterval(step, 1000 / FPS)
         onCleanup(() => {
           active = false
           clearInterval(timer)
@@ -99,12 +102,13 @@ export function mountSnow(context: Plugin.Context, settings: Settings): () => vo
         })
       })
 
-      const shades = createMemo(() => {
+      // Per-cell color: the kind's tint (or the theme's muted color for snow) mixed over the page
+      // background at the particle's visibility.
+      const color = createMemo(() => {
         const muted = context.theme.text.muted
         const bg = context.theme.background.base
-        return STRENGTH.map((s) =>
-          RGBA.fromValues(bg.r + (muted.r - bg.r) * s, bg.g + (muted.g - bg.g) * s, bg.b + (muted.b - bg.b) * s, 1),
-        )
+        const tint = PARTICLES[asParticleKind(settings.get<string>("particles"))].tint ?? [muted.r, muted.g, muted.b]
+        return (s: number) => RGBA.fromValues(bg.r + (tint[0] - bg.r) * s, bg.g + (tint[1] - bg.g) * s, bg.b + (tint[2] - bg.b) * s, 1)
       })
 
       return (
@@ -112,7 +116,7 @@ export function mountSnow(context: Plugin.Context, settings: Settings): () => vo
           <box position="absolute" left={0} top={0} width={0} height={0} ref={(el: { x: number; y: number }) => (origin = el)}>
             <Index each={cells()}>
               {(cell) => (
-                <text position="absolute" left={cell().x} top={cell().y} fg={shades()[cell().layer]} wrapMode="none">
+                <text position="absolute" left={cell().x} top={cell().y} fg={color()(cell().strength)} wrapMode="none">
                   {cell().char}
                 </text>
               )}
