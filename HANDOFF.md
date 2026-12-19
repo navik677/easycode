@@ -6,7 +6,7 @@ never delete files without asking. Read `README.md` first: it describes every fe
 
 ## State
 
-- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 125/125 pass.
+- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 126/126 pass.
 - Working tree clean after the final commits.
 - opencode here is **v2.6.4** (the API docs and OpenAPI schema were taken from this binary).
 - No code edits pending. Pet and sidebar usage tasks are done and verified in tmux.
@@ -38,6 +38,11 @@ never delete files without asking. Read `README.md` first: it describes every fe
   positions; the ticks call them every step, so `/rice-set snowCount 120` applies within one frame.
   Verified in tmux at 140×50: glyph counts rose from 14/10 (`+`/`.`) to 41/33 with 150 stars and 120
   flakes; temporary overrides were reset afterwards.
+- In-menu adjustment without typing: `settings.tsx` menu actions `ctrl+up` / `ctrl+down` nudge the
+  highlighted **number** setting by `NUDGE_STEP` (5) via the pure `nudge()` in `lib/settings.ts` (clamped to
+  min/max, tested in `test/settings.test.ts`), then re-open the menu on the same row like `ctrl+r` does.
+  `enter` on a number still opens the exact-value prompt. Verified live in a fresh tmux window: Snow count
+  30 → `ctrl+up` → 35• → `ctrl+r` → 30 (override cleared).
 - Verified in tmux at 140×50: home shows the yellow twinkling stars and the crescent moon top-right
   (star colors/glyphs differ between captures, so the twinkle animates); in chat the moon hides because the
   first message panel reaches the top-right — the all-or-nothing rule working as designed.
@@ -166,6 +171,10 @@ never delete files without asking. Read `README.md` first: it describes every fe
 - Plugin API: `@opencode/plugin/tui`; npm `@opencode-ai/plugin` 1.x is the old API.
 - Commands must be registered with `context.keymap.layer(() => ({ mode: "global", commands }))` inside a
   mounted slot render (the `app` slot).
+- In the long-lived dev tmux window (`rice`), typing a slash command and pressing Enter submitted it as a
+  plain message and started a model run (it left junk messages in the test session). Open plugin commands
+  through the `ctrl+p` palette or a fresh tmux window instead; `dialog.select` actions bind fine with
+  chords like `ctrl+up`, `ctrl+r`.
 - `storage.store` setters are async: await them before reading back (see `settings.tsx`).
 - `context.storage.memory` keeps cached GitHub/opencode/limits data across slots; `refresh()` is called
   from sidebar widgets and `/dash`, with TTL guards.

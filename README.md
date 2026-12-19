@@ -124,6 +124,8 @@ override and goes back to `cli.json`. Every change applies immediately, with no 
 **Menu: `/rice-settings`** (or `ctrl+p` → "Rice: settings")
 - Settings are grouped by section, with the current value on the right. Type to search.
 - `enter` on a switch toggles it. On "Animation" it opens a list. On numbers and paths it asks for a value.
+- On a number (`snowCount`, `starsCount`, GIF size…) `ctrl+up` / `ctrl+down` adjusts it by 5 right in the
+  list, no typing; `enter` still asks for an exact value.
 - `ctrl+r` resets the highlighted setting to `cli.json` or the default.
 - `•` next to a value means it was set by a command.
 
