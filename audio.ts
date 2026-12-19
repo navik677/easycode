@@ -4,7 +4,8 @@ import { spawn, spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { hasRunningChild, soundFor, type SoundName } from "./lib/sounds.ts"
 
-const VOLUME = "0.6"
+// Same level as the built-in attention sound default (cli.json `attention.volume`).
+const VOLUME = "0.4"
 
 function hasPlayer(): boolean {
   try {

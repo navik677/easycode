@@ -17,7 +17,7 @@ export const SETTINGS: readonly SettingDef[] = [
   { key: "snowChat", category: "Chat", title: "Snow in chat", kind: "bool", default: true, description: "Snow between messages" },
   { key: "starsChat", category: "Chat", title: "Stars in chat", kind: "bool", default: false, description: "Stars and moon between messages" },
   { key: "status", category: "Chat", title: "Mood and clock", kind: "bool", default: true, description: "Under the prompt" },
-  { key: "sounds", category: "Chat", title: "Sounds", kind: "bool", default: true, description: "Done / error / permission" },
+  { key: "sounds", category: "Chat", title: "Sounds", kind: "bool", default: false, description: "Chiptune blips on done / error / permission" },
   {
     key: "anim",
     category: "Sidebar",

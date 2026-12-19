@@ -104,6 +104,13 @@ test("snow and star counts are numbers kept in 0–200", () => {
   assert.ok("error" in parseValue(starsCount, "-5", 45))
 })
 
+test("chiptune sounds are opt-in; a cli.json option or command can enable them", () => {
+  const sounds = def("sounds")
+  assert.equal(resolveSetting(sounds, {}, {}), false)
+  assert.equal(resolveSetting(sounds, {}, { sounds: true }), true)
+  assert.equal(resolveSetting(sounds, { sounds: true }, {}), true)
+})
+
 test("nudge moves number settings by steps and clamps to the range", () => {
   const snowCount = def("snowCount")
   assert.equal(nudge(snowCount, 30, 1, 5), 35)
