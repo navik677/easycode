@@ -1,11 +1,16 @@
 # rice
 
 A TUI plugin that rices **opencode v2.6.4**: snow on the home screen and in the chat, twinkling yellow
-stars with a crescent moon, a GIF or pipes animation in the sidebar, a waving snowman, a walking pet, live
-GitHub / session / usage / API widgets, a dashboard page, an animated agent mood, chiptune sounds and a
-theme that follows your wal colors. Everything can be switched on and off from inside opencode.
+stars with a crescent moon, a GIF or pipes animation in the sidebar, a git branch widget, a waving
+snowman, a walking pet, live GitHub / session / usage / API widgets, a dashboard page, an animated agent
+mood, chiptune sounds and a theme that follows your wal colors. Everything can be switched on and off
+from inside opencode.
 
 It is a local plugin: opencode finds it in `~/.config/opencode/plugins/rice/` and reloads it on every save.
+
+| Home | Chat |
+|---|---|
+| ![Home screen with stars and the crescent moon](media/screenshot-home.jpg) | ![Chat with the sidebar widgets and the git widget](media/screenshot-chat.jpg) |
 
 ## Contents
 
@@ -35,8 +40,9 @@ It is a local plugin: opencode finds it in `~/.config/opencode/plugins/rice/` an
 - Or a night sky instead: 45 yellow stars (`·` `*` `+`, count via `starsCount` 0–200) that twinkle and
   sparkle one glyph brighter at the peak of each cycle, plus a cream crescent moon rasterized from half
   blocks in the top-right corner of the page area (left of the sidebar when it is open). The moon is drawn
-  only when every one of its cells is free, so it never covers the logo, the prompt or a popup. Off by
-  default: `/stars` turns it on.
+  whole or not at all, so it never covers the logo, the prompt or a popup; in the chat it only yields to
+  real text, so a plain message bubble or panel background no longer makes it vanish. Off by default:
+  `/stars` turns it on.
 
 **Chat**
 - The same snow in the empty parts of the chat. It skips messages, the prompt and the sidebar: any cell
@@ -49,6 +55,9 @@ It is a local plugin: opencode finds it in `~/.config/opencode/plugins/rice/` an
 **Sidebar**
 - On top: a pipes.sh-style animation or your GIF. In kitty the GIF is drawn in real pixels.
 - `ctx` (context fill), `speed` (tok/s of the last reply) and `pc` (ping to your model server).
+- **git**: the branch of the current repo with `↑n` / `↓n` ahead-behind and the change counts
+  (`+n` staged, `~n` unstaged, `?n new`, or `clean`); hidden outside a repo. `gitDir` pins any repo
+  (`sidebarGit` toggles the section).
 - Widgets:
   - **github**: contribution heatmap, yearly total, streak, the 2 latest commits;
   - **opencode**: sessions over 14 days, today, streak, sessions, prompts, tokens;
