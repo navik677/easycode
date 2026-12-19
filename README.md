@@ -187,7 +187,7 @@ opencode reloads the plugin when the file is saved. A value of the wrong type (f
 | Chat | `snowChat` | `true` | snow between chat messages |
 | Chat | `starsChat` | `false` | stars and moon between chat messages |
 | Chat | `status` | `true` | agent mood and clock under the prompt |
-| Chat | `sounds` | `true` | done / error / permission sounds |
+| Chat | `sounds` | `false` | chiptune blips on done / error / permission (opt-in) |
 | Sidebar | `anim` | `gif` if `gif` is set, else `pipes` | top animation: `pipes`, `gif` or `off` |
 | Sidebar | `gif` | empty (bundled demo) | path of the sidebar GIF; any file ffmpeg reads, `~` allowed |
 | Sidebar | `gifHires` | `true` | play the GIF with the native video player (real pixels in kitty) |
@@ -265,8 +265,11 @@ stale when GitHub is unreachable. Nothing from the pet sets is distributed with 
 - **Pet.** Sprites are fetched as GIFs from the vscode-pets repository, converted to one-row PNG sprite
   sheets with ffmpeg and written to `~/.cache/opencode-rice/pets/`. The animation runs at 8 fps and
   updates the pet's position each frame; the ball is a thrown target the pet chases and then carries.
-- **Sounds.** opencode sends every event to every open window, so a sound plays only in the window that
-  shows that session.
+- **Sounds.** The plugin chiptune is opt-in (`sounds` is off by default) because opencode's own
+  attention sound (`cli.json` → `attention`, on by default at volume `0.4`) already covers
+  done / error / permission. When you turn the chiptune on it plays at that same level (`audio.ts`).
+  opencode sends every event to every open window, so a sound plays only in the window that shows that
+  session.
 
 ## Troubleshooting
 
@@ -281,7 +284,7 @@ stale when GitHub is unreachable. Nothing from the pet sets is distributed with 
 | Pet stays on "fetching …" or shows an error | Check network access to GitHub and that `ffmpeg` and `ffprobe` are installed. Cached sprites live in `~/.cache/opencode-rice/pets`. |
 | No temperatures | Install lm_sensors (`sensors -j` must work). |
 | GPU or battery missing | The paths are for an Intel GPU (`/sys/class/drm/card1`) and `BAT1`. Other machines may need them changed in `dashdata.ts`. |
-| No sound | `pw-play` must exist, and `sounds` must be on (`/mute` toggles it). |
+| No sound | The chiptune needs `pw-play` and `sounds` on (`/mute` toggles it); the built-in attention sound is configured in `cli.json` under `attention` (`sound`, `volume`). |
 | Theme does not follow wal | Make sure one of the two wal sources exists, and the theme is set to `rice`. |
 | Everything is weird after experiments | `/rice-set reset` returns to `cli.json` and the defaults. |
 

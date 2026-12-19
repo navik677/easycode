@@ -6,17 +6,37 @@ never delete files without asking. Read `README.md` first: it describes every fe
 
 ## State
 
-- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 126/126 pass.
+- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 127/127 pass.
 - Working tree clean after the final commits.
 - opencode here is **v2.6.4** (the API docs and OpenAPI schema were taken from this binary).
 - No code edits pending. Pet and sidebar usage tasks are done and verified in tmux.
 - The user's persisted settings were preserved/restored:
-  `anim=off`, `gif=~/Pictures/rin.gif`, `snowman=off`, `pet=off`, `petRows=2`, `sounds` override,
+  `anim=off`, `gif=~/Pictures/rin.gif`, `snowman=off`, `pet=off`, `petRows=2`,
   `walTransparent` override, etc. The temporary `petColor` command override was cleared again.
   Do not run `/rice-set reset`.
+- The `sounds` override and the cli.json `"sounds": true` plugin option were removed on 2026-12-19 **at the
+  user's request** (the chiptune was too loud): `sounds` now defaults to `false`, and the built-in opencode
+  attention sound is the default notification (cli.json pins `attention.sound: true`, `volume: 0.4`).
 - `stars=on` and `starsChat=on` overrides were set on 2026-12-19 **at the user's request** (they asked for
   the night-sky animation and want to see it). They are intentional, not test leftovers; `/stars` toggles
   them back off.
+
+## Completed: chiptune sounds opt-in (default sounds restored)
+
+- The user found the chiptune blips too loud and asked for the default sounds back. Changes:
+  `lib/settings.ts` `sounds` default `true` → `false` (description "Chiptune blips on done / error /
+  permission"); the command override in the shared `settings` storage was cleared with `ctrl+r` in the
+  menu; the `"sounds": true` plugin option was removed from the cli.json plugin entry (it outranked the
+  default via `resolveSetting`); `audio.ts` `VOLUME` lowered 0.6 → 0.4 to match the built-in attention
+  volume default.
+- The built-in opencode attention sound (`cli.json` → `attention`) is now what plays for done / error /
+  permission; cli.json pins `sound: true, volume: 0.4` (the documented defaults).
+- `/mute` (palette "Rice: toggle sounds") still toggles the chiptune back on; it then comes from the
+  command override, not from a default. New test case in `test/settings.test.ts` (default false; option
+  or override can enable).
+- Verified in tmux: the long-running dev window (hot-reloaded, no restart) shows `Sounds … off` with no
+  `•` marker, and a fresh session shows the same; `cli.json` parses; no `plugin operation failed` in the
+  log. Running windows pick this up on save/reload without a restart.
 
 ## Completed: stars and moon (night sky) animation
 
