@@ -250,7 +250,8 @@ stale when GitHub is unreachable. Nothing from the pet sets is distributed with 
   sine (its glyph steps up one layer at the peak) in a warm yellow mixed over the page background. The moon's
   home is the top-right of the page area: `sidebarRect()` from the snow logic locates the sidebar panel, and
   the moon sits just left of it (or at the screen edge when the sidebar is hidden). It is drawn whole or not
-  at all, so a half-covered moon never appears.
+  at all, so a half-covered moon never appears; it only yields to real text, so a plain message bubble or
+  panel background does not make it vanish in the chat.
 - **GIF.** With `gifHires` on, the GIF is converted once to H.264 and played by opentui's video element:
   kitty graphics in kitty, sixel where supported, 2×2 blocks elsewhere. Without it, or if that fails, the GIF
   is converted to half-block frames (`script/gif2frames.sh`). Both caches live in `~/.cache/opencode-rice/`

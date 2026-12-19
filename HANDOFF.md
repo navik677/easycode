@@ -106,6 +106,19 @@ never delete files without asking. Read `README.md` first: it describes every fe
 - Note: in the chat view the moon is usually hidden (message panels fill the top); on home it is visible.
   If the user wants it in chat too, a free-slot search would be needed — not implemented.
 
+## Completed: moon stays visible in the chat (text-only blocking)
+
+- The user reported the moon "sometimes disappears". Cause: the all-or-nothing check treated **any**
+  non-page surface as blocking, so a plain message-bubble background (raised panel, no text) reaching the
+  top-right hid the moon — it appeared only when an assistant message or empty page sat at the top.
+- Fix in `stars.tsx`: the read-back now builds a second mask `texted` (cells that actually carry a glyph,
+  our own excluded) and the moon's clearance check uses that mask instead of `occupied`. Panel and bubble
+  backgrounds no longer block it; real text still does. Stars keep avoiding any surface (`occupied`).
+- The moon/stars text nodes are transparent over backgrounds, so the crescent sits cleanly on the bubble
+  (verified in tmux: moon glyphs over a user bubble show the bubble's own background, no dark notches).
+- Verified in tmux at 140×50: chat with a user bubble at the top now shows the moon; home stays 8/8 frames
+  with the moon; 141/141 tests.
+
 ## Completed: sidebar limits alert for free/Go limits
 
 - The TUI plugin context has **no `context.model`** and `context.location` is `{directory, project}`.
