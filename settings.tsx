@@ -174,6 +174,14 @@ export function mountSettingsCommands(context: Plugin.Context, settings: Setting
             run: () => toggle(["snow", "snowChat"], "snow"),
           },
           {
+            id: "rice.stars",
+            title: "Rice: toggle stars and moon (home and chat)",
+            group: "Rice",
+            palette: true,
+            slash: { name: "stars" },
+            run: () => toggle(["stars", "starsChat"], "stars and moon"),
+          },
+          {
             id: "rice.snowman",
             title: "Rice: toggle snowman",
             group: "Rice",

@@ -10,8 +10,10 @@ export type SettingDef =
 
 export const SETTINGS: readonly SettingDef[] = [
   { key: "snow", category: "Home", title: "Snow", kind: "bool", default: true, description: "ASCII snow on home" },
+  { key: "stars", category: "Home", title: "Stars and moon", kind: "bool", default: false, description: "Twinkling stars and a crescent moon on home" },
   { key: "quotes", category: "Home", title: "Quotes", kind: "bool", default: true, description: "Quote in the home footer" },
   { key: "snowChat", category: "Chat", title: "Snow in chat", kind: "bool", default: true, description: "Snow between messages" },
+  { key: "starsChat", category: "Chat", title: "Stars in chat", kind: "bool", default: false, description: "Stars and moon between messages" },
   { key: "status", category: "Chat", title: "Mood and clock", kind: "bool", default: true, description: "Under the prompt" },
   { key: "sounds", category: "Chat", title: "Sounds", kind: "bool", default: true, description: "Done / error / permission" },
   {

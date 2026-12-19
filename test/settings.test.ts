@@ -13,6 +13,8 @@ test("every feature is a setting with a category and a description", () => {
   for (const key of [
     "snow",
     "snowChat",
+    "stars",
+    "starsChat",
     "snowman",
     "quotes",
     "status",
