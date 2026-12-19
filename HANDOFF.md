@@ -6,7 +6,7 @@ never delete files without asking. Read `README.md` first: it describes every fe
 
 ## State
 
-- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 135/135 pass.
+- `npm test` (Node 24, `node --test 'test/*.test.ts'`): 140/140 pass.
 - Working tree clean after the final commits.
 - opencode here is **v2.6.4** (the API docs and OpenAPI schema were taken from this binary).
 - No code edits pending. Pet and sidebar usage tasks are done and verified in tmux.
@@ -20,6 +20,22 @@ never delete files without asking. Read `README.md` first: it describes every fe
 - `stars=on` and `starsChat=on` overrides were set on 2026-12-19 **at the user's request** (they asked for
   the night-sky animation and want to see it). They are intentional, not test leftovers; `/stars` toggles
   them back off.
+
+## Completed: sidebar git widget
+
+- `lib/git.ts` (pure, tested in `test/git.test.ts`): `parseGitStatus` reads `git status --porcelain -b`
+  (branch, upstream, ahead/behind, unborn and detached heads) and classifies change lines into
+  staged / unstaged / untracked; `gitDirty`.
+- `dashdata.ts`: `git` memory state plus `refreshGit(dir)` — `execFile git status --porcelain -b` in the
+  session directory, 10 s TTL per directory; a failed spawn (no repo) leaves `status` undefined.
+- `sidewidgets.tsx`: first sidebar section — branch (lime, truncated to the width), `↑n` amber / `↓n`
+  muted, then `+n ~n ?n new` or `clean`; hidden when the directory is not a repo or `sidebarGit` is
+  off. The directory comes from `session.get(sessionID).location.directory`, falling back to
+  `location.default()`. Note: the sidebar shares screen lines with the page area, so capture parsing
+  must not assume a section title starts or ends a line.
+- Setting `sidebarGit` (Sidebar, default `true`) in the `/rice-settings` menu.
+- Verified in tmux: a dirty temp repo shows the `git` section with `+1 ~1 ?1`; `/rice-set sidebarGit
+  off` hides it and `default` brings it back; a non-repo directory never shows it. 140/140 tests.
 
 ## Completed: sky particles (rain, petals, leaves, fireflies)
 
