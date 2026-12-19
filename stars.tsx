@@ -30,6 +30,9 @@ export function mountStars(context: Plugin.Context, settings: Settings): () => v
   let size = { width: 0, height: 0 }
   // Cells with content in the last frame (our own stars and moon excluded).
   let occupied = new Uint8Array(0)
+  // Subset of `occupied` holding cells that actually carry a text glyph. The moon may sit on a
+  // plain panel background (a message bubble), so it only yields to real text, not to any surface.
+  let texted = new Uint8Array(0)
   let rect: Rect | undefined
   let drawn = new Set<number>()
   let active = false
@@ -41,6 +44,7 @@ export function mountStars(context: Plugin.Context, settings: Settings): () => v
     wantRead = false
     const { width, height } = buffer
     const next = new Uint8Array(width * height)
+    const nextText = new Uint8Array(width * height)
     const raised = (context.theme.background.raised.base as { buffer: ArrayLike<number> }).buffer
     const panel = [raised[0], raised[1], raised[2], raised[3]] as const
     buffer.withBuffers((cells) => {
@@ -53,10 +57,14 @@ export function mountStars(context: Plugin.Context, settings: Settings): () => v
       for (let i = 0; i < n; i++) {
         const j = i * 4
         if (bg[j] !== r || bg[j + 1] !== g || bg[j + 2] !== b || bg[j + 3] !== a) next[i] = 1
-        else if (cells.char[i] !== 32 && !drawn.has(i)) next[i] = 1
+        if (cells.char[i] !== 32 && !drawn.has(i)) {
+          next[i] = 1
+          nextText[i] = 1
+        }
       }
     })
     occupied = next
+    texted = nextText
     size = { width, height }
   }
   renderer.addPostProcessFn(read)
@@ -116,12 +124,14 @@ export function mountStars(context: Plugin.Context, settings: Settings): () => v
           }
           tick++
           const busy = (i: number) => occupied[i] === 1
+          // The moon yields to real text only: a plain panel or bubble background is sky too.
+          const blocking = (i: number) => texted[i] === 1
           const moon = moonBox(width, height)
           const visible: Cell[] = []
           // The moon is all or nothing: a half-covered moon looks broken.
           if (moon) {
             const clear = MOON.every((row, dy) =>
-              [...row].every((ch, dx) => ch === " " || !busy((moon.y + dy) * width + moon.x + dx)),
+              [...row].every((ch, dx) => ch === " " || !blocking((moon.y + dy) * width + moon.x + dx)),
             )
             if (clear) {
               const fg = mix(1, MOON_WARM, MOON_WARM_MIX)
