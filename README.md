@@ -266,10 +266,10 @@ stale when GitHub is unreachable. Nothing from the pet sets is distributed with 
   sheets with ffmpeg and written to `~/.cache/opencode-rice/pets/`. The animation runs at 8 fps and
   updates the pet's position each frame; the ball is a thrown target the pet chases and then carries.
 - **Sounds.** The plugin chiptune is opt-in (`sounds` is off by default) because opencode's own
-  attention sound (`cli.json` → `attention`, on by default at volume `0.4`) already covers
-  done / error / permission. When you turn the chiptune on it plays at that same level (`audio.ts`).
-  opencode sends every event to every open window, so a sound plays only in the window that shows that
-  session.
+  attention sound (`cli.json` → `attention`, on by default) already covers done / error / permission.
+  When you turn the chiptune on it plays at the same level as `attention.volume` (`audio.ts` `VOLUME`,
+  keep the two in sync). opencode sends every event to every open window, so a sound plays only in the
+  window that shows that session.
 
 ## Troubleshooting
 
