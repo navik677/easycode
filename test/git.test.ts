@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { gitDirty, parseGitStatus } from "../lib/git.ts"
+import { gitDirty, parseGitStatus, expandHome } from "../lib/git.ts"
 
 test("parseGitStatus reads branch, upstream and ahead/behind", () => {
   assert.deepEqual(parseGitStatus("## main...origin/main [ahead 2, behind 1]\n"), {
@@ -40,6 +40,13 @@ test("change lines are classified staged, unstaged and untracked", () => {
   assert.equal(s?.unstaged, 2)
   assert.equal(s?.untracked, 1)
   assert.ok(gitDirty(s!))
+})
+
+test("expandHome replaces a leading tilde", () => {
+  assert.equal(expandHome("~/repos/rice", "/home/ona"), "/home/ona/repos/rice")
+  assert.equal(expandHome("~", "/home/ona"), "/home/ona")
+  assert.equal(expandHome("/abs/path", "/home/ona"), "/abs/path")
+  assert.equal(expandHome("rel/path", "/home/ona"), "rel/path")
 })
 
 test("clean repo, empty output and non-repos", () => {

@@ -1,8 +1,9 @@
 import type { Plugin } from "@opencode/plugin/tui"
-import { createMemo, createSignal, For, Index, onCleanup, Show } from "solid-js"
+import { homedir } from "node:os"
+import { createEffect, createMemo, createSignal, For, Index, onCleanup, Show } from "solid-js"
 import { lerpHex, PALETTE } from "./lib/color.ts"
 import { heatmap, streak, timeAgo } from "./lib/github.ts"
-import { gitDirty } from "./lib/git.ts"
+import { gitDirty, expandHome } from "./lib/git.ts"
 import { compact, sparkBar } from "./lib/stats.ts"
 import {
   budgetFill,
@@ -33,12 +34,18 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData; se
   const oc = props.dash.opencode
   const limits = props.dash.limits
   props.dash.refresh()
+  // A pinned `gitDir` wins over the session directory; empty follows the session.
+  const pinnedGitDir = createMemo(() => {
+    const pinned = props.settings.get<string>("gitDir").trim()
+    return pinned ? expandHome(pinned, homedir()) : undefined
+  })
+  const gitStatus = createMemo(() => props.dash.git.status)
   const gitDir = createMemo(() => {
     const ctx = props.context as any
     const loc = (props.sessionID ? ctx.data.session.get(props.sessionID)?.location : undefined) ?? ctx.data.location.default()
-    return loc?.directory as string | undefined
+    return pinnedGitDir() ?? (loc?.directory as string | undefined)
   })
-  props.dash.refreshGit(gitDir())
+  createEffect(() => props.dash.refreshGit(gitDir()))
   const [now, setNow] = createSignal(Date.now())
   const timer = setInterval(() => {
     setNow(Date.now())
@@ -191,35 +198,39 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData; se
         setWidth(this.width)
       }}
     >
-      <Show when={props.settings.get<boolean>("sidebarGit") && props.dash.git.status}>
-        {(s) => (
-          <>
-            {title("git", PALETTE[3])}
-            <text wrapMode="none">
-              <span style={{ fg: s().branch ? PALETTE[3] : theme.text.muted }}>{(s().branch ?? "detached").slice(0, Math.max(8, inner() - 10))}</span>
-              <Show when={s().ahead > 0}>
-                <span style={{ fg: PALETTE[4] }}>{` ↑${s().ahead}`}</span>
-              </Show>
-              <Show when={s().behind > 0}>
-                <span style={{ fg: theme.text.muted }}>{` ↓${s().behind}`}</span>
-              </Show>
-            </text>
-            <text wrapMode="none">
-              <Show when={gitDirty(s())} fallback={muted("clean")}>
-                <Show when={s().staged > 0}>
-                  <span style={{ fg: PALETTE[3] }}>{`+${s().staged} `}</span>
-                </Show>
-                <Show when={s().unstaged > 0}>
-                  <span style={{ fg: PALETTE[4] }}>{`~${s().unstaged} `}</span>
-                </Show>
-                <Show when={s().untracked > 0}>
-                  <span style={{ fg: theme.text.muted }}>{`?${s().untracked} new`}</span>
-                </Show>
-              </Show>
-            </text>
-            <box height={1} />
-          </>
-        )}
+      <Show when={props.settings.get<boolean>("sidebarGit") && (gitStatus() || pinnedGitDir())}>
+        <>
+          {title("git", PALETTE[3])}
+          <Show when={gitStatus()} fallback={<text wrapMode="none">{muted(props.dash.git.pending ? "…" : `no repo: ${pinnedGitDir()}`)}</text>}>
+            {(s) => (
+              <>
+                <text wrapMode="none">
+                  <span style={{ fg: s().branch ? PALETTE[3] : theme.text.muted }}>{(s().branch ?? "detached").slice(0, Math.max(8, inner() - 10))}</span>
+                  <Show when={s().ahead > 0}>
+                    <span style={{ fg: PALETTE[4] }}>{` ↑${s().ahead}`}</span>
+                  </Show>
+                  <Show when={s().behind > 0}>
+                    <span style={{ fg: theme.text.muted }}>{` ↓${s().behind}`}</span>
+                  </Show>
+                </text>
+                <text wrapMode="none">
+                  <Show when={gitDirty(s())} fallback={muted("clean")}>
+                    <Show when={s().staged > 0}>
+                      <span style={{ fg: PALETTE[3] }}>{`+${s().staged} `}</span>
+                    </Show>
+                    <Show when={s().unstaged > 0}>
+                      <span style={{ fg: PALETTE[4] }}>{`~${s().unstaged} `}</span>
+                    </Show>
+                    <Show when={s().untracked > 0}>
+                      <span style={{ fg: theme.text.muted }}>{`?${s().untracked} new`}</span>
+                    </Show>
+                  </Show>
+                </text>
+              </>
+            )}
+          </Show>
+          <box height={1} />
+        </>
       </Show>
       {title("github", PALETTE[3])}
       <Show when={github.calendar} fallback={<text fg={theme.text.muted}>{github.error ? `gh: ${github.error}` : "loading…"}</text>}>

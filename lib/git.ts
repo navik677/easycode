@@ -15,6 +15,12 @@ export type GitStatus = {
   untracked: number
 }
 
+/** Expand a leading `~` to `home`; other paths are returned as-is. */
+export function expandHome(p: string, home: string): string {
+  if (p === "~") return home
+  return p.startsWith("~/") ? home + p.slice(1) : p
+}
+
 /** True when the working tree has anything to show: staged, unstaged or untracked changes. */
 export function gitDirty(s: GitStatus): boolean {
   return s.staged + s.unstaged + s.untracked > 0

@@ -36,6 +36,7 @@ export const SETTINGS: readonly SettingDef[] = [
   { key: "sidebarStats", category: "Sidebar", title: "Context, speed, ping", kind: "bool", default: true, description: "Top of the sidebar" },
   { key: "sidebarWidgets", category: "Sidebar", title: "Widgets", kind: "bool", default: true, description: "GitHub, sessions, limits, API spend" },
   { key: "sidebarGit", category: "Sidebar", title: "Git", kind: "bool", default: true, description: "Branch and changes of the current repo" },
+  { key: "gitDir", category: "Sidebar", title: "Git repo path", kind: "text", default: "", empty: "(session dir)", description: "Always show this repo's branch; empty follows the session directory" },
   { key: "snowman", category: "Sidebar", title: "Snowman", kind: "bool", default: true, description: "Bottom of the sidebar" },
   { key: "sidebarSnow", category: "Sidebar", title: "Snow in sidebar", kind: "bool", default: true, description: "Flakes over the whole sidebar panel" },
   {
