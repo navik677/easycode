@@ -2,6 +2,7 @@ import type { Plugin } from "@opencode/plugin/tui"
 import { createMemo, createSignal, For, Index, onCleanup, Show } from "solid-js"
 import { lerpHex, PALETTE } from "./lib/color.ts"
 import { heatmap, streak, timeAgo } from "./lib/github.ts"
+import { gitDirty } from "./lib/git.ts"
 import { compact, sparkBar } from "./lib/stats.ts"
 import {
   budgetFill,
@@ -18,6 +19,7 @@ import {
   type UsageMeter,
 } from "./lib/usage.ts"
 import type { DashData } from "./dashdata.ts"
+import type { Settings } from "./settings.tsx"
 
 const HEAT_COLORS = ["#3a3a3a", lerpHex("#1a1a1a", PALETTE[3], 0.35), lerpHex("#1a1a1a", PALETTE[3], 0.6), lerpHex("#1a1a1a", PALETTE[3], 0.8), PALETTE[3]]
 const LABEL = 7
@@ -25,16 +27,23 @@ const ALERT = "#ff3b5c"
 const TRACK = "#50506c"
 
 /** Compact dashboard for the sidebar: GitHub, opencode activity, usage limits and API spend. */
-export function SideWidgets(props: { context: Plugin.Context; dash: DashData; sessionID: string }) {
+export function SideWidgets(props: { context: Plugin.Context; dash: DashData; settings: Settings; sessionID: string }) {
   const theme = props.context.theme
   const github = props.dash.github
   const oc = props.dash.opencode
   const limits = props.dash.limits
   props.dash.refresh()
+  const gitDir = createMemo(() => {
+    const ctx = props.context as any
+    const loc = (props.sessionID ? ctx.data.session.get(props.sessionID)?.location : undefined) ?? ctx.data.location.default()
+    return loc?.directory as string | undefined
+  })
+  props.dash.refreshGit(gitDir())
   const [now, setNow] = createSignal(Date.now())
   const timer = setInterval(() => {
     setNow(Date.now())
     props.dash.refresh()
+    props.dash.refreshGit(gitDir())
   }, 30_000)
   onCleanup(() => clearInterval(timer))
 
@@ -182,6 +191,36 @@ export function SideWidgets(props: { context: Plugin.Context; dash: DashData; se
         setWidth(this.width)
       }}
     >
+      <Show when={props.settings.get<boolean>("sidebarGit") && props.dash.git.status}>
+        {(s) => (
+          <>
+            {title("git", PALETTE[3])}
+            <text wrapMode="none">
+              <span style={{ fg: s().branch ? PALETTE[3] : theme.text.muted }}>{(s().branch ?? "detached").slice(0, Math.max(8, inner() - 10))}</span>
+              <Show when={s().ahead > 0}>
+                <span style={{ fg: PALETTE[4] }}>{` ↑${s().ahead}`}</span>
+              </Show>
+              <Show when={s().behind > 0}>
+                <span style={{ fg: theme.text.muted }}>{` ↓${s().behind}`}</span>
+              </Show>
+            </text>
+            <text wrapMode="none">
+              <Show when={gitDirty(s())} fallback={muted("clean")}>
+                <Show when={s().staged > 0}>
+                  <span style={{ fg: PALETTE[3] }}>{`+${s().staged} `}</span>
+                </Show>
+                <Show when={s().unstaged > 0}>
+                  <span style={{ fg: PALETTE[4] }}>{`~${s().unstaged} `}</span>
+                </Show>
+                <Show when={s().untracked > 0}>
+                  <span style={{ fg: theme.text.muted }}>{`?${s().untracked} new`}</span>
+                </Show>
+              </Show>
+            </text>
+            <box height={1} />
+          </>
+        )}
+      </Show>
       {title("github", PALETTE[3])}
       <Show when={github.calendar} fallback={<text fg={theme.text.muted}>{github.error ? `gh: ${github.error}` : "loading…"}</text>}>
         <Index each={heat()}>

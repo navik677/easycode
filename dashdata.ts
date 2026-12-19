@@ -3,6 +3,7 @@ import { execFile } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
 import { createSignal, onCleanup } from "solid-js"
 import { CALENDAR_QUERY, parseCalendar, parseCommits, type Calendar, type Commit } from "./lib/github.ts"
+import { parseGitStatus, type GitStatus } from "./lib/git.ts"
 import { cpuPercent, parseMeminfo, parseProcStat, pickTemp, pushHistory, type CpuSample } from "./lib/hw.ts"
 import { sessionsPerDay } from "./lib/stats.ts"
 import { parseUsageLimits, periodUsage, type PeriodUsage, type UsageLimits } from "./lib/usage.ts"
@@ -11,6 +12,7 @@ export const DAYS = 14
 export const HISTORY = 30
 const GH_TTL_MS = 15 * 60_000
 const OC_TTL_MS = 60_000
+const GIT_TTL_MS = 10_000
 
 export type Github = { calendar?: Calendar; commits?: Commit[]; error?: string; fetched: number }
 export type OpencodeStats = {
@@ -25,6 +27,7 @@ export type OpencodeStats = {
   fetched: number
 }
 export type UsageLimitsState = { info?: UsageLimits | null; error?: string; fetched: number; pending?: boolean }
+export type GitState = { dir?: string; status?: GitStatus; fetched: number; pending?: boolean }
 
 function gh(args: string[]): Promise<string> {
   return new Promise((resolve, reject) =>
@@ -39,6 +42,7 @@ export function createDashData(context: Plugin.Context) {
   const [github, setGithub] = context.storage.memory<Github>("github", { initial: { fetched: 0 } })
   const [opencode, setOpencode] = context.storage.memory<OpencodeStats>("opencode-stats", { initial: { fetched: 0 } })
   const [limits, setLimits] = context.storage.memory<UsageLimitsState>("usage-limits", { initial: { fetched: 0 } })
+  const [git, setGit] = context.storage.memory<GitState>("git", { initial: { fetched: 0 } })
 
   const refreshGithub = () => {
     if (Date.now() - github.fetched < GH_TTL_MS && !github.error) return
@@ -136,10 +140,30 @@ export function createDashData(context: Plugin.Context) {
       })
   }
 
+  /** `git status --porcelain -b` in `dir`, cached per directory; a failed spawn (no repo) leaves `status` undefined. */
+  const refreshGit = (dir: string | undefined) => {
+    if (!dir) return
+    if (git.dir === dir && Date.now() - git.fetched < GIT_TTL_MS) return
+    setGit((d) => {
+      d.dir = dir
+      d.fetched = Date.now()
+      d.pending = true
+    })
+    execFile("git", ["status", "--porcelain", "-b"], { cwd: dir, timeout: 5_000, maxBuffer: 4 << 20 }, (error, stdout) => {
+      const status = error ? undefined : parseGitStatus(stdout)
+      setGit((d) => {
+        d.status = status
+        d.pending = false
+      })
+    })
+  }
+
   return {
     github,
     opencode,
     limits,
+    git,
+    refreshGit,
     refresh() {
       refreshGithub()
       refreshOpencode()

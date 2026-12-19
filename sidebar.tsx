@@ -164,7 +164,7 @@ export function mountSidebar(context: Plugin.Context, dash: DashData, settings: 
           <Dash context={context} sessionID={input.sessionID} ping={ping} />
         </Show>
         <Show when={settings.get("sidebarWidgets")}>
-          <SideWidgets context={context} dash={dash} sessionID={input.sessionID} />
+          <SideWidgets context={context} dash={dash} settings={settings} sessionID={input.sessionID} />
         </Show>
       </box>
     ),

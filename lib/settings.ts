@@ -35,6 +35,7 @@ export const SETTINGS: readonly SettingDef[] = [
   { key: "gifFps", category: "Sidebar", title: "GIF frame rate", kind: "number", default: 15, min: 1, max: 60, description: "Frames per second" },
   { key: "sidebarStats", category: "Sidebar", title: "Context, speed, ping", kind: "bool", default: true, description: "Top of the sidebar" },
   { key: "sidebarWidgets", category: "Sidebar", title: "Widgets", kind: "bool", default: true, description: "GitHub, sessions, limits, API spend" },
+  { key: "sidebarGit", category: "Sidebar", title: "Git", kind: "bool", default: true, description: "Branch and changes of the current repo" },
   { key: "snowman", category: "Sidebar", title: "Snowman", kind: "bool", default: true, description: "Bottom of the sidebar" },
   { key: "sidebarSnow", category: "Sidebar", title: "Snow in sidebar", kind: "bool", default: true, description: "Flakes over the whole sidebar panel" },
   {
